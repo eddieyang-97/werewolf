@@ -95,21 +95,21 @@ form.stack > .button { width: min(100%, 190px); justify-self: center; margin-top
   color: var(--green-text); font-size: .9rem; font-weight: 650; text-decoration: none;
 }
 .recommended-link span { font-size: 1.25rem; }
-.recommended-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.recommended-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .recommended-config {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px;
-  padding: 13px; border: 1px solid #dce5d8; border-radius: 10px; background: #fafcf9;
+  display: grid; grid-template-columns: minmax(0, 1fr) 58px; align-items: center; gap: 9px;
+  padding: 8px 9px; border: 1px solid #dce5d8; border-radius: 8px; background: #fafcf9;
 }
 .recommended-info h2 { display: inline; font-size: 1rem; }
 .recommended-count { display: inline; margin-inline-start: 8px; color: var(--muted); font-size: .8rem; white-space: nowrap; }
-.recommended-roles { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.recommended-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(55px, 1fr)); gap: 4px; margin-top: 5px; }
 .recommended-role {
-  min-height: 30px; border: 1px solid transparent; border-radius: 14px; padding: 3px 8px;
-  color: #245632; background: #e8f2e4; font-size: .82rem; line-height: 1.25; white-space: nowrap;
+  min-width: 0; min-height: 26px; border: 1px solid transparent; border-radius: 14px; padding: 2px 3px;
+  color: #245632; background: #e8f2e4; font-size: .8rem; line-height: 1.2;
 }
 .recommended-role:active { border-color: var(--green-border); }
-.recommended-use { color: var(--green-text); font-size: .9rem; }
-.recommended-status { color: var(--muted); font-size: .81rem; white-space: nowrap; }
+.recommended-use { min-height: 44px; padding-inline: 4px; color: var(--green-text); font-size: .9rem; }
+.recommended-status { color: var(--muted); font-size: .8rem; text-align: center; white-space: nowrap; }
 .custom-search { border: 0; border-radius: 24px; background: #f3f3f3; padding-inline: 16px; }
 .custom-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 6px; border-bottom: 1px solid var(--line); }
 .custom-tabs button { min-height: 44px; border: 0; border-bottom: 2px solid transparent; padding: 4px 0; background: var(--page); color: var(--green-text); font-size: .88rem; font-weight: 650; }
@@ -227,9 +227,11 @@ dialog label + input { margin-top: 6px; }
 .host-dialog .guest-list { margin: 0; text-align: start; }
 .host-dialog .host-dialog-controls + * { margin-top: 14px; }
 .host-dialog-close { flex: none; border-top: 1px solid var(--line); color: var(--green-text); }
-.identity-dialog { width: min(88%, 440px); padding: 0; border-radius: 20px; }
-.identity-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
-.identity-dialog .dialog-title { flex: none; min-height: 54px; margin: 0; padding: 10px 20px; text-align: center; }
+.identity-dialog, .role-reference-dialog { width: min(88%, 440px); padding: 0; border-radius: 20px; }
+:is(.identity-dialog, .role-reference-dialog)[open] { display: flex; flex-direction: column; overflow: hidden; }
+:is(.identity-dialog, .role-reference-dialog) .dialog-title { flex: none; min-height: 54px; margin: 0; padding: 10px 20px; text-align: center; }
+.role-reference-dialog { width: min(86%, 405px); border-radius: 16px; }
+.role-reference-dialog .dialog-title { min-height: 62px; }
 .settings-dialog, .force-end-dialog { position: fixed; inset: auto 0 0; width: min(100%, 590px); max-width: 100%; margin: 0 auto; border-radius: 16px 16px 0 0; }
 .settings-dialog { padding: 18px 20px max(24px, env(safe-area-inset-bottom)); }
 .force-end-dialog { padding: 0 0 env(safe-area-inset-bottom); }
@@ -265,6 +267,10 @@ dialog label + input { margin-top: 6px; }
 .identity .extra-cards .mark { width: 43px; margin-bottom: 0; border-radius: 3px; }
 .identity-accept { width: 100%; min-height: 53px; border-radius: 0; border-top: 1px solid var(--line); background: var(--page); color: #52628c; }
 .identity .identity-accept { flex: none; color: var(--green-text); }
+.role-reference-dialog .mark { width: clamp(108px, 38vw, 200px); border-radius: 6px; }
+.role-reference-dialog .role-notes { padding: 0; border-block: 1px solid var(--line); border-radius: 0; background: none; list-style-position: inside; }
+.role-reference-dialog .role-notes li { padding-block: 8px; }
+.role-reference-dialog .role-notes li + li { margin-top: 0; border-top: 1px solid var(--line); }
 .guest-list { display: grid; gap: 6px; list-style: none; padding: 0; }
 .guest-list li { display: flex; align-items: center; justify-content: space-between; gap: 6px; overflow-wrap: anywhere; }
 .help-steps { padding-left: 24px; line-height: 1.65; }

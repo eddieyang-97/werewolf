@@ -3,8 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createRooms, RoomError } from './rooms.js';
 import { roles } from '../public/boards.js';
+import { recommendedArtwork } from '../public/recommended.js';
 
-const artwork = new Set(['home', 'room', 'empty-seat', ...Object.entries(roles).map(([key, role]) => role.art ?? key)]);
+const artwork = new Set(['home', 'room', 'empty-seat', ...Object.entries(roles).map(([key, role]) => role.art ?? key), ...recommendedArtwork]);
 
 const files = {
   '/': ['index.html', 'text/html'],

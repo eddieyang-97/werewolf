@@ -50,9 +50,15 @@ test('recommended configurations preview roles and apply supported lineups on a 
   const dialog = page.getByRole('dialog', { name: '角色介绍' });
   await dialog.getByRole('heading', { name: '白猫' }).waitFor();
   assert.equal(await dialog.getByRole('heading', { name: '角色介绍' }).evaluate(title => title === document.activeElement), true);
+  await dialog.locator('img[src="/art/animal-white-cat.png"]').evaluate(img => img.decode());
   assert.match(await dialog.innerText(), /下一次放逐投票/);
   await dialog.getByRole('button', { name: '我知道了' }).click();
   assert.equal(await cat.evaluate(button => button === document.activeElement), true);
+  for (const [label, art] of [['羊驼 ×4', 'alpaca'], ['熊', 'bear'], ['子狐', 'fox-cub'], ['河豚', 'pufferfish']]) {
+    await animal.getByRole('button', { name: label, exact: true }).click();
+    await dialog.locator(`img[src="/art/animal-${art}.png"]`).evaluate(img => img.decode());
+    await dialog.getByRole('button', { name: '我知道了' }).click();
+  }
 
   await entry('盗宝大师').getByRole('button', { name: '随机神牌 ×3' }).click();
   await dialog.getByRole('heading', { name: '随机神牌' }).waitFor();

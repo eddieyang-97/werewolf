@@ -207,8 +207,7 @@ function button(label, action, options = {}) {
   return `<button type="button" class="button ${variant}" data-action="${action}"${value === undefined ? '' : ` data-value="${escape(value)}"`}${disabled ? ' disabled' : ''}>${escape(label)}</button>`;
 }
 
-function roleMark(roleId) {
-  const art = roles[roleId].art ?? roleId;
+function roleMark(roleId, art = roles[roleId].art ?? roleId) {
   return `<img class="mark" src="/art/${art}.png" alt="" width="75" height="75">`;
 }
 
@@ -307,14 +306,15 @@ function recommendedScreen() {
 }
 
 function showRoleCard(roleId, { role = roles[roleId], extra, reference = false } = {}) {
+  const art = role.art ?? (Object.hasOwn(roles, roleId) ? roleId : null);
   showDialog(reference ? '角色介绍' : '我的身份', `<div class="identity">
     <div class="identity-detail" tabindex="0" role="region" aria-labelledby="identity-role">
-      ${Object.hasOwn(roles, roleId) ? roleMark(roleId) : ''}<h3 id="identity-role">${role.name}</h3>
+      ${art ? roleMark(roleId, art) : ''}<h3 id="identity-role">${role.name}</h3>
       ${roleDescription(role)}
       ${extra ? `<h4 class="meta-label">你的额外牌</h4><div class="extra-cards">${extra.map(roleTile).join('')}</div>` : ''}
     </div>
     ${button('我知道了', 'close', { variant: 'identity-accept' })}
-  </div>`, 'identity-dialog', { focusTitle: reference });
+  </div>`, reference ? 'role-reference-dialog' : 'identity-dialog', { focusTitle: reference });
 }
 
 const customTabs = { wolves: '狼人阵营', village: '好人阵营', other: '其他阵营', settings: '房间配置' };
@@ -494,7 +494,7 @@ function showDialog(title, body, appearance = '', { matchAction = false, focusTi
   voteClosure = undefined;
   dialog.className = appearance;
   dialog.toggleAttribute('data-match-action', matchAction);
-  const hasFooter = ['identity-dialog', 'ballot-dialog', 'settings-dialog', 'prompt-dialog', 'host-dialog', 'force-end-dialog'].includes(appearance);
+  const hasFooter = ['identity-dialog', 'role-reference-dialog', 'ballot-dialog', 'settings-dialog', 'prompt-dialog', 'host-dialog', 'force-end-dialog'].includes(appearance);
   dialog.innerHTML = `<div class="dialog-title"><h2 id="dialog-title"${focusTitle ? ' tabindex="-1" autofocus' : ''}>${escape(title)}</h2>${hasFooter ? '' : button('关闭', 'close', { variant: 'quiet' })}</div>${body}`;
   if (appearance === 'prompt-dialog') dialog.setAttribute('aria-describedby', 'dialog-description');
   else dialog.removeAttribute('aria-describedby');
