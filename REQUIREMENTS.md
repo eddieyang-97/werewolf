@@ -220,5 +220,62 @@ The shared requirements also apply to custom lineups. The server may simplify ph
 | --- | --- | --- |
 | 假面舞会 | Hidden wolf, dance pool, and mask interactions. | §6.2 |
 | 预女骑守 | Knight duel and Guard interactions. | §6.5 |
+| 动物梦境 | Proposed first-night restrictions, public bear signals, one-use knife block and vote retaliation, delayed cat departure, and charm interactions. | Candidate specification below |
+
+### 动物梦境 (12-seat candidate)
+
+This is a candidate for a future playtest outside M1–M3 acceptance and the currently supported custom-role pool. The [official guide (2021-10-25)](https://langrensha.com/news/official/20211025/26904_981415.html) gives the lineup, role descriptions and the 河豚 victory example. The candidate includes the proposed app rules and open rulings below.
+
+**Candidate configuration and mechanics**
+
+- Deal exactly 12 seats: 3 小狼 and 1 狼美人, 4 神 (熊、子狐、河豚、白猫), and 4 民 (羊驼, equivalent to ordinary villagers). Use 屠边 as the proposed app win condition. The host remains a player and cannot inspect hidden roles or targets.
+- Under the proposed app opening, wolves meet privately on N1. The ordinary knife and 狼美人 charm begin on N2. Confirm both wolf restrictions before implementation. The official guide places 子狐's first possible action on N2. 熊 produces its first public result for D1.
+- 熊: at dawn, use the nearest surviving seat in each direction around the circular seating order. Publicly announce 熊咆哮了 if 熊 is alive and at least one neighbor is a wolf; otherwise announce 熊没有咆哮. Do not publish the bear's seat or the neighbors' individual factions. A dead bear and a living bear with two good neighbors produce the same negative announcement.
+- 子狐: once per match from N2, privately choose a player to迷惑 or defer the action. A wolf target suppresses the pack's ordinary knife for that night; targeting 狼美人 also suppresses her charm for that night. A good target consumes the use without suppressing the wolves. Do not treat a successful block as a public inspection.
+- 河豚: once per match, after exile voting, may reveal and eliminate the players who voted for it in that ballot. The ability can be used even if it did not receive the highest vote total; it survives its own ability if not otherwise eliminated. If the wolves kill 河豚 at night, reveal it at dawn and suppress 狼美人's skill during that day. Resolve the exact ordering and remaining-use conditions before implementation.
+- Treat the direct victims of one 河豚 activation as a simultaneous resolution for victory checks. If it eliminates all remaining 羊驼 and all remaining wolves, the wolves win. This applies the shared simultaneous-victory rule and matches the outcome in the official guide.
+- 白猫: on an otherwise lethal outcome, reveal its role and defer formal departure until after its next exile vote. It is still a god-side seat during that delay; do not substitute the existing 蒙面人 speech-based departure mechanic. Confirm the legal actions, immunity and exact departure checkpoint.
+- 狼美人 joins the pack and cannot self-destruct. She can privately charm a target from N2 under the proposed opening. A qualifying death can cause that target to follow. Confirm the charm triggers and their precedence for this board.
+
+**Rulings required before implementation**
+
+- Determine whether the existing sheriff election and self-destruct rules apply without modification, the dawn bear announcement's position relative to election, deaths, last words and badge handling, and whether a pending 白猫 counts as a surviving neighbor.
+- Define night action order and information boundaries: whether the pack or 狼美人 receives any explicit block notice, which targets 子狐 may choose, how a consumed use is stored, and whether a blocked charm clears any prior target. Confirm the pack's ability to pass voluntarily. A quiet night alone is not proof of the target's faction if passing is legal.
+- For 河豚, define whether the trigger is the final decisive ballot or another ballot, behavior on a first/second tie or aborted vote, how abstentions and badge weighting affect target membership, and whether a non-exiled 河豚 may activate with no voters. Define how the activation and its batch of direct deaths are ordered relative to normal exile, other victory checks, last words, charm and the badge. Confirm whether an already-spent 河豚 still suppresses charm when knifed, and whether charm-caused death bypasses 河豚's skills.
+- For 白猫, confirm whether a daytime exile delays through the following day's vote, whether self-destruct, a tied vote or skipped voting advances the departure checkpoint, whether repeated lethal effects are ignored, and whether charm overrides the delay. Specify speaking, voting, badge and target eligibility until departure. Confirm the precedence if the final wolf is exiled at the vote that also triggers the last god's delayed departure.
+- For 狼美人, confirm valid targets, consecutive-target restrictions and each death trigger (including 河豚's blast), whether the pack may knife her, whether the target receives last words, and charm suppression/expiry across nights. Resolve interactions with immediate victory and 白猫 explicitly rather than inheriting conflicting custom rules.
+
+**Acceptance targets for a future implementation**
+
+- Verify the 12-seat roster, hidden role distribution and independent player/spectator/reconnect views. Once the first-night wolf rules are confirmed, verify private recognition and each role's permitted actions on N1 and N2. Exercise 熊 with zero, one and two wolf neighbors, neighbor removal and wraparound, a dead bear, and pending 白猫.
+- Exercise 子狐 deferring, targeting good, targeting a small wolf, and targeting 狼美人, including a blocked charm and no duplicate ability consumption on retry or reconnect.
+- Exercise 河豚 when exiled and when not exiled, with mixed-faction voters, abstentions, ties/runoffs, and a 狼美人 among the victims. Verify night knife suppression, the once-per-match resource, terminal victory stopping pending effects, and no premature public disclosure.
+- In a decisive ballot, have the last ordinary wolf and last 羊驼 vote for 河豚 while another god remains alive. When 河豚 activates and both voters leave, verify a wolf victory. Reverse the two voters' seat order and verify the same outcome.
+- Exercise 白猫 first lethal effect by night, vote and charm/blast, repeated lethal effects, the relevant vote/skip/self-destruct checkpoints, and the last-god/last-wolf interaction. Verify voting and badge eligibility during the delay and restore the pending state across reconnect/restart.
+- Include reachable histories for D1 exile of a small wolf, a villager and each god. Verify only formal departures count toward 屠边; do not count unspent abilities as guaranteed progress. Acceptance concerns legal outcomes, not a target win rate.
+
+**Non-normative balance research (not gameplay requirements)**
+
+At D2 before ordinary speeches, after all applicable formal deaths and victory checks, let g be surviving wolves and w be the smaller remaining god/villager count. The table assumes the proposed no-knife opening, one ordinary D1 exile, no additional charm/blast/delayed effects, and at most one formal N2 death.
+
+| D1 exile | N2 formal death | g | w | Turn lead |
+| --- | --- | ---: | ---: | --- |
+| Wolf | God or villager | 3 | 3 | Good (day first) |
+| Wolf | None | 3 | 4 | Good by one extra turn |
+| Villager | Villager | 4 | 2 | Wolves by one extra turn |
+| Villager | God | 4 | 3 | Wolves |
+| Villager | None | 4 | 3 | Wolves |
+| God | God | 4 | 2 | Wolves by one extra turn |
+| God | Villager | 4 | 3 | Wolves |
+| God | None | 4 | 3 | Wolves |
+
+The god-exile rows exclude unresolved 白猫 delayed death and additional 河豚 victims. D1 loss of 熊 removes future information; loss of 子狐 removes the unspent knife block; loss of 河豚 may produce extra victims; loss of 白猫 is not necessarily a formal departure on D1. Losing a god is therefore not equivalent in strategic value to losing a villager even when the count is identical.
+
+A conditional example: D1 exiles 子狐; N2 kills 熊; N3 kills 河豚; N4 targets 白猫, with D2–D4 each removing one wolf and no intervening charm/blast or other extra death. Under the proposed delay through D4 voting, one wolf remains when the last god departs, so the wolves win if that departure resolves as assumed. This is a possible route with known god positions and specified opponent choices, not a proof of a forced win. The unresolved departure and charm rulings matter.
+
+For randomized seating, conditional on a known living 熊 at D1 and no other information, zero/one/two wolf neighbors occur with probabilities 21/55, 28/55, and 6/55. Given a roar, either specified neighbor is a wolf with probability 10/17; both are wolves with probability 3/17. A silent living 熊 certifies both neighbors as good. Subsequent neighbor changes can constrain earlier identities, but the public announcement alone does not authenticate a claimed bear.
+
+Playtest priorities: D1 god versus villager exile; 子狐 early use versus deferral (especially against 狼美人); 河豚's deterrence of concentrated wolf votes and mixed-faction blast outcomes; 白猫's actual extra voting opportunity; and 狼美人 charm timing/target choice. Compare outcome distributions by opening and legal strategy rather than treating a turn lead or a conditional route as an equilibrium win rate.
+
 
 Personal notes, further narration, and in-app chat or voice are candidates for later playtests. Rankings, profile navigation, links to other games, feedback, and decorative cover images are optional widgets. Redeal during setup is a candidate for a recovery tool. Define its permitted phases and effects before adding it.
