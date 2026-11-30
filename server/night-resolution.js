@@ -1,7 +1,7 @@
-import { formalDeaths, isPackWolf, playerAt } from './match-state.js';
+import { formalDeaths, hasOpeningRecognition, isPackWolf, playerAt } from './match-state.js';
 
 export function knifeOwners(match, alive) {
-  if (match.round === 1 && (match.board === 'thief' || match.customRules?.firstNightKnife === 'disabled')) return [];
+  if (match.round === 1 && (match.board === 'thief' || hasOpeningRecognition(match))) return [];
   const wolves = alive.filter(isPackWolf);
   if (wolves.length) return wolves.map(player => player.seat);
   return alive.filter(player => ['mechanical', 'thief'].includes(player.role)).map(player => player.seat);
@@ -37,7 +37,7 @@ export function nightDeaths(night) {
     if (seat && (!causes.has(seat) || priority[cause] > priority[causes.get(seat)])) causes.set(seat, cause);
   };
 
-  const knife = nightTarget(night, night.knife);
+  const knife = night.blockKnife ? null : nightTarget(night, night.knife);
   if (knife && !dreamed.has(knife)) {
     const saved = night.saved === night.knife;
     const guarded = (night.guards ?? []).includes(night.knife) || night.mechanicalGuard === night.knife;

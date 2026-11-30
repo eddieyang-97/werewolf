@@ -8,6 +8,7 @@
   --green-text: #16731a;
   --green-border: #469846;
   --gutter: 14px;
+  --recommendation-header-height: max(51px, calc(env(safe-area-inset-top, 0px) + 30px));
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   color: var(--text);
   background: var(--page);
@@ -27,6 +28,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 h1, h2, h3, h4, p { margin: 0; }
 h1 { margin: 0 0 14px; font-size: 1.14rem; text-align: center; }
 h2 { font-size: 1.12rem; }
+h1[tabindex="-1"]:focus, #dialog-title[tabindex="-1"]:focus { outline: none; }
 p { line-height: 1.6; }
 .screen-reader-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -76,18 +78,52 @@ form.stack > .button { width: min(100%, 190px); justify-self: center; margin-top
 .presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 423px; gap: 7px; margin: 0 auto 25px; }
 .preset { min-height: 36px; color: #06a957; border: 1px solid var(--green-border); background: var(--page); border-radius: 5px; padding: 5px 3px; line-height: 1.2; font-size: .9rem; font-weight: 660; }
 .preset[aria-pressed="true"] { border-color: var(--accent); color: var(--page); background: var(--accent); }
+[data-screen="create"] { padding-block-start: 0; }
+[data-screen="create"] > h1 { margin-bottom: 12px; font-size: 1rem; }
+[data-screen="create"] > .presets { width: min(100%, clamp(258px, 72vw, 423px)); }
+[data-screen="create"] > .presets .preset { min-height: 34px; padding-inline: 1px; font-size: clamp(.8rem, 3.55vw, .875rem); }
 .board-preview { text-align: center; }
 .panel { padding: 13px; background: var(--page); border: 1px solid var(--line); border-radius: 6px; }
 .player-count { font-size: 1rem; font-weight: 650; margin: 5px 0 12px; }
 .draw-note { color: var(--muted); font-size: .82rem; margin-top: 12px; }
 .role-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 4px; max-width: 590px; margin: auto; }
-[data-screen="create"] > .board-preview .role-grid { margin-inline: calc(-1 * var(--gutter)); }
+[data-screen="create"] > .board-preview .player-count { margin-bottom: 9px; }
+[data-screen="create"] > .board-preview .role-grid { margin-inline: calc(-1 * var(--gutter)); row-gap: 16px; }
 .role-tile { min-width: 0; display: grid; justify-items: center; gap: 6px; color: var(--text); text-align: center; font-size: .94rem; }
 .mark { display: block; width: clamp(32px, 10.2vw, 60px); height: auto; aspect-ratio: 1; border-radius: 2px; object-fit: cover; }
 .mark.random { display: grid; place-items: center; color: #777; background: #eee; font-size: 1.15rem; }
 .board-name { color: var(--green-text); text-align: center; }
 .setup-actions { margin-top: clamp(25px, 8vw, 45px); }
 .setup-actions .button { width: 100%; }
+[data-screen="create"] > .setup-actions { margin-top: clamp(30px, 9.3vw, 50px); }
+.setup-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; }
+.recommended-link {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding-inline: 8px;
+  color: #008000; font-size: .78rem; font-weight: 650; text-decoration: none;
+}
+.recommended-tag { position: relative; width: 11px; height: 15px; border: 1px solid; border-radius: 4px 4px 2px 2px; transform: rotate(45deg); }
+.recommended-tag::after { position: absolute; top: 3px; left: 3px; width: 3px; height: 3px; border-radius: 50%; background: currentColor; content: ''; }
+body:has([data-screen="recommended"]) .top { position: sticky; top: 0; z-index: 1; height: var(--recommendation-header-height); }
+[data-screen="recommended"] { padding: 0 0 max(32px, env(safe-area-inset-bottom)); }
+[data-screen="recommended"] > h1 {
+  margin: 0; padding: 14px 16px 4px; border-bottom: 1px solid #e5e5e5;
+  color: #757575; font-size: .875rem; font-weight: 400; line-height: 1.25; text-align: start;
+}
+.recommended-list { margin: 0; padding: 0 0 0 16px; list-style: none; }
+.recommended-config {
+  display: grid; grid-template-columns: minmax(0, 1fr) 58px; align-items: center; gap: 9px;
+  padding: 14px 16px 14px 0; border-bottom: 1px solid #ebebeb;
+}
+.recommended-info h2 { font-size: .875rem; font-weight: 500; line-height: 1.3; }
+.recommended-roles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 4px; margin: 2px 0 0 2px; }
+.recommended-role {
+  display: grid; align-items: center; min-width: 0; min-height: 24px; padding: 0; border: 0;
+  color: var(--page); background: transparent; font-size: .7rem; line-height: 1.2;
+}
+.recommended-role span { display: grid; place-items: center; min-height: 16px; padding: 1px 3px; border-radius: 999px; background: #008000; }
+.recommended-role:active span { background: #006b00; }
+.recommended-use { position: relative; top: -4px; min-height: 44px; padding-inline: 4px; border: 0; color: #008750; font-size: 1rem; }
+.recommended-use::before { position: absolute; inset: 5px 0; border: 1px solid var(--green-border); border-radius: 4px; content: ''; }
 .custom-search { border: 0; border-radius: 24px; background: #f3f3f3; padding-inline: 16px; }
 .custom-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 6px; border-bottom: 1px solid var(--line); }
 .custom-tabs button { min-height: 44px; border: 0; border-bottom: 2px solid transparent; padding: 4px 0; background: var(--page); color: var(--green-text); font-size: .88rem; font-weight: 650; }
@@ -205,9 +241,18 @@ dialog label + input { margin-top: 6px; }
 .host-dialog .guest-list { margin: 0; text-align: start; }
 .host-dialog .host-dialog-controls + * { margin-top: 14px; }
 .host-dialog-close { flex: none; border-top: 1px solid var(--line); color: var(--green-text); }
-.identity-dialog { width: min(88%, 440px); padding: 0; border-radius: 20px; }
-.identity-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
-.identity-dialog .dialog-title { flex: none; min-height: 54px; margin: 0; padding: 10px 20px; text-align: center; }
+.identity-dialog, .role-reference-dialog { width: min(88%, 440px); padding: 0; border-radius: 20px; }
+:is(.identity-dialog, .role-reference-dialog)[open] { display: flex; flex-direction: column; overflow: hidden; }
+:is(.identity-dialog, .role-reference-dialog) .dialog-title { flex: none; min-height: 54px; margin: 0; padding: 10px 20px; text-align: center; }
+.role-reference-dialog {
+  position: fixed; inset: var(--recommendation-header-height) 0 0; width: min(82%, 480px);
+  max-height: calc(100dvh - var(--recommendation-header-height) - 20px); border: 0; border-radius: 12px;
+}
+.role-reference-dialog::backdrop {
+  background: linear-gradient(transparent var(--recommendation-header-height), #0009 var(--recommendation-header-height));
+}
+.role-reference-dialog .dialog-title { min-height: 72px; padding: 16px 20px 0; }
+.role-reference-dialog .dialog-title h2 { font-size: 1.06rem; }
 .settings-dialog, .force-end-dialog { position: fixed; inset: auto 0 0; width: min(100%, 590px); max-width: 100%; margin: 0 auto; border-radius: 16px 16px 0 0; }
 .settings-dialog { padding: 18px 20px max(24px, env(safe-area-inset-bottom)); }
 .force-end-dialog { padding: 0 0 env(safe-area-inset-bottom); }
@@ -243,6 +288,18 @@ dialog label + input { margin-top: 6px; }
 .identity .extra-cards .mark { width: 43px; margin-bottom: 0; border-radius: 3px; }
 .identity-accept { width: 100%; min-height: 53px; border-radius: 0; border-top: 1px solid var(--line); background: var(--page); color: #52628c; }
 .identity .identity-accept { flex: none; color: var(--green-text); }
+.role-reference-dialog .identity-detail { padding: 0 24px 30px; }
+.role-reference-dialog .mark { width: clamp(106px, 38vw, 225px); margin-bottom: 8px; border-radius: 4px; }
+.role-reference-dialog .identity h3 { margin-bottom: 6px; color: #757575; font-size: 1rem; }
+.role-reference-dialog .identity p { color: #757575; font-size: .8125rem; line-height: 1.8; }
+.role-reference-dialog .role-notes {
+  padding: 0 0 0 1.15em; border-block: 1px solid var(--line); border-radius: 0;
+  background: none; color: #757575; font-size: .72rem;
+}
+.role-reference-dialog .role-notes li::marker { color: #aaa; }
+.role-reference-dialog .role-notes li { padding-block: 8px; }
+.role-reference-dialog .role-notes li + li { margin-top: 0; border-top: 1px solid var(--line); }
+.role-reference-dialog .identity-accept { min-height: 55px; color: #51658e; }
 .guest-list { display: grid; gap: 6px; list-style: none; padding: 0; }
 .guest-list li { display: flex; align-items: center; justify-content: space-between; gap: 6px; overflow-wrap: anywhere; }
 .help-steps { padding-left: 24px; line-height: 1.65; }

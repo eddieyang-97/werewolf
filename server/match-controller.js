@@ -1,12 +1,12 @@
 import {
   advanceDeathFlow, advanceDiscussion, canSelfDestruct, closeExileVote, duelTargets, markDeparture,
   openExileVote, openNomination, publishNight, resolveBadge, resolveDuel, resolveGun, selfDestruct, setSpeechDirection,
-  settleNomination, transferBadge,
+  resolvePufferfish, settleNomination, transferBadge,
 } from './match-day.js';
 import {
   closeElectionVote, collectCandidacies, electionDue, electionOpen, openElectionVote, startElection, withdrawCandidacy,
 } from './match-election.js';
-import { createMatch, finishMatch, livingPlayers, playerAt } from './match-state.js';
+import { createMatch, finishMatch, hasOpeningRecognition, isTargetable, livingPlayers, playerAt } from './match-state.js';
 import { matchView, publicSpeaker } from './match-view.js';
 import { pendingVoters } from './match-vote.js';
 import {
@@ -16,7 +16,7 @@ import { nightCallOrder } from '../public/boards.js';
 
 function startRoomNight(room, rules) {
   const { board, match } = room;
-  const order = match.nightNarration ? nightCallOrder(board, match.round + 1, room.lineup)
+  const order = match.nightNarration || board === 'animal' ? nightCallOrder(board, match.round + 1, room.lineup)
     : board === 'mechanical' ? mechanicalNightOrder : rules.nightOrder(board);
   beginNight(match, order, rules);
 }
@@ -26,7 +26,7 @@ export function startMatch(room, rules, nightNarration = false) {
   room.match = createMatch(room.board, seated, room.sheriffMode, room.customRules);
   if (nightNarration) {
     room.match.nightNarration = true;
-    if (room.board === 'custom' && room.customRules?.firstNightKnife === 'disabled' && !seated.some(guest => guest.bot === true)) {
+    if (hasOpeningRecognition(room.match) && !seated.some(guest => guest.bot === true)) {
       room.match.untimedWolfRecognition = true;
     }
   }
@@ -47,10 +47,11 @@ export function getBallot(match) {
 
 function recoveryControls(match) {
   if (match.winner || !['speech-direction', 'exile-open'].includes(match.phase)) return [];
-  const targets = livingPlayers(match).map(player => player.seat);
-  const actions = [{ kind: 'host-eliminate', options: targets }];
-  if (targets.includes(match.sheriff) && targets.length > 1) {
-    actions.push({ kind: 'host-transfer-badge', options: targets.filter(target => target !== match.sheriff) });
+  const living = livingPlayers(match);
+  const targets = living.filter(isTargetable).map(player => player.seat);
+  const actions = targets.length ? [{ kind: 'host-eliminate', options: targets }] : [];
+  if (living.some(player => player.seat === match.sheriff) && living.length > 1) {
+    actions.push({ kind: 'host-transfer-badge', options: living.map(player => player.seat).filter(seat => seat !== match.sheriff) });
   }
   return actions;
 }
@@ -135,11 +136,14 @@ function controls(match, player, host, rules, now, bot = false) {
     case 'badge':
       if (match.deathFlow.current.death.seat === seat) add('badge', [...living(), null]);
       break;
+    case 'pufferfish':
+      if (match.day.animalVote.pufferfish === seat) add('pufferfish', [true, false]);
+      break;
     case 'speech-direction':
       if (match.sheriff === seat) add('direction', [-1, 1]);
       break;
     case 'nomination':
-      if (match.sheriff === seat) add('nominate', living(), { multiple: true });
+      if (match.sheriff === seat) add('nominate', livingPlayers(match).filter(isTargetable).map(entry => entry.seat), { multiple: true });
       break;
     case 'next-night':
       if (host) add('next-night');
@@ -218,6 +222,7 @@ function applyChoice(room, player, kind, choice, rules, now) {
       else advanceDiscussion(match);
       break;
     case 'shoot': resolveGun(match, choice); break;
+    case 'pufferfish': resolvePufferfish(match, player, choice); break;
     case 'duel': resolveDuel(match, player, choice); break;
     case 'badge': resolveBadge(match, choice); break;
     case 'host-eliminate': markDeparture(match, choice); break;

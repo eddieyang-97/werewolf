@@ -137,6 +137,7 @@ async function fill(base, code, host) {
 // Expected rosters come from REQUIREMENTS.md, not the production dealer or UI previews.
 const thiefPowerRoles = ['poisoner', 'dreamer', 'hunter', 'medium'];
 const expectedRoles = {
+  animal: ['alpaca', 'alpaca', 'alpaca', 'alpaca', 'wolf', 'wolf', 'wolf', 'wolfBeauty', 'bear', 'foxCub', 'pufferfish', 'whiteCat'],
   classic: ['wolf', 'wolf', 'wolf', 'wolf', 'villager', 'villager', 'villager', 'mixed', 'seer', 'witch', 'hunter', 'fool'],
   mechanical: ['wolf', 'wolf', 'wolf', 'mechanical', 'villager', 'villager', 'villager', 'villager', 'medium', 'witch', 'guard', 'hunter'],
 };
@@ -388,7 +389,7 @@ describe('room HTTP', { concurrency: 4 }, () => {
     assert.deepEqual(finished.roster.map(card => card.role), cards.map(card => card.role));
   }, { postgres: true, persistent: true });
 
-  for (const board of ['mechanical', 'classic', 'thief']) {
+  for (const board of ['mechanical', 'classic', 'thief', 'animal']) {
     roomTest(`${board} completes an account-free 12-seat deal and private acknowledgement`, async start => {
       const base = await start();
       const { code, host } = await setup(base, board);
@@ -630,6 +631,82 @@ describe('room HTTP', { concurrency: 4 }, () => {
     const knife = (await roomApi(base, code, players[cards.indexOf('wolf')], 'sync')).match;
     assert.equal(knife.actions[0].action, 'knife');
     assert.notEqual(knife.window, pending.window);
+  }, { postgres: true, persistent: true });
+
+  roomTest('Animal Dreamland restores a pending cat, fox effect and private pufferfish decision across restart', async start => {
+    const now = Date.now();
+    const options = { matchRules, clock: () => now };
+    let base = await start(options);
+    const { code, host } = await setup(base, 'animal');
+    const players = await fill(base, code, host);
+    await action(base, code, host, { type: 'deal' });
+    const cards = await Promise.all(players.map(async participant => {
+      const { assignment } = await action(base, code, participant, { type: 'reveal' });
+      await action(base, code, participant, { type: 'acknowledge' });
+      return assignment.role;
+    }));
+    const seat = role => cards.indexOf(role) + 1;
+    const cat = seat('whiteCat');
+    const puffer = seat('pufferfish');
+    const fox = seat('foxCub');
+    const wolf = seat('wolf');
+    const beauty = seat('wolfBeauty');
+    const alpaca = seat('alpaca');
+    const sync = async index => (await roomApi(base, code, players[index - 1], 'sync')).match;
+    const command = async (index, kind, choice) => {
+      const { matchId, window } = await sync(index);
+      return { id: randomUUID(), type: 'match-choice', matchId, window, kind, choice };
+    };
+    const play = async (index, kind, choice) => action(base, code, players[index - 1], await command(index, kind, choice));
+    const ballot = async (target, voter) => {
+      await play(1, 'open-exile');
+      for (const [index] of players.entries()) {
+        const at = index + 1;
+        await play(at, 'vote', at === voter ? target : null);
+      }
+      await play(1, 'reveal-exile-vote');
+    };
+    const spectator = browser();
+    await roomApi(base, code, spectator, 'join', { name: '观众', spectate: true });
+    const watch = async () => (await roomApi(base, code, spectator, 'sync')).match;
+
+    await action(base, code, host, { type: 'match-start' });
+    await play(wolf, 'night-action', 'confirm');
+    await play(1, 'open-election');
+    for (const [index] of players.entries()) await play(index + 1, 'candidacy', false);
+    await play(1, 'publish-night');
+    await ballot(cat, wolf);
+    assert.equal((await watch()).revealedRoles[cat], 'whiteCat');
+    assert.ok(!(await watch()).departed.includes(cat));
+
+    base = await start(options);
+    assert.ok(!(await watch()).departed.includes(cat));
+    await play(1, 'next-night');
+    assert.ok(!(await sync(fox)).actions[0].options.includes(cat));
+    const foxChoice = await command(fox, 'night-action', beauty);
+    const receipt = await action(base, code, players[fox - 1], foxChoice);
+    base = await start(options);
+    assert.deepEqual(await action(base, code, players[fox - 1], foxChoice), receipt);
+    await play(wolf, 'night-action', alpaca);
+    await play(beauty, 'night-action', alpaca);
+    await play(1, 'publish-night');
+    assert.deepEqual((await watch()).departed, []);
+
+    await ballot(puffer, wolf);
+    assert.equal((await watch()).phase, 'death-resolution');
+    assert.equal((await watch()).revealedRoles[puffer], undefined);
+    const blast = await command(puffer, 'pufferfish', true);
+    base = await start(options);
+    assert.deepEqual((await sync(puffer)).actions, [{ kind: 'pufferfish', options: [true, false] }]);
+    assert.equal((await watch()).actions, undefined);
+    assert.equal((await action(base, code, players[wolf - 1], blast, 409)).code, 'MATCH_ACTION');
+    const blastResult = await action(base, code, players[puffer - 1], blast);
+    assert.deepEqual(await action(base, code, players[puffer - 1], blast), blastResult);
+    assert.equal((await watch()).speaker, puffer);
+    assert.ok(!(await watch()).departed.includes(cat));
+    await play(1, 'finish-speech');
+    await play(1, 'finish-speech');
+    assert.deepEqual((await watch()).departed.sort((a, b) => a - b), [wolf, puffer, cat].sort((a, b) => a - b));
   }, { postgres: true, persistent: true });
 
   roomTest('a 26-player custom room deals, survives restart, votes and rematches', async start => {

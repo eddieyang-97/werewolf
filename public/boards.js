@@ -59,7 +59,35 @@ export const roles = {
     notes: ['连续两次摄梦落在同一人身上，该玩家出局。你在夜里死亡时，也会带走当夜的梦中人。', '因梦出局的猎人和狼王不能开枪。'],
   },
   masked: { name: '蒙面人', description: '夜间受到致死效果时，正式离场可以延迟到次日。' },
+  alpaca: { name: '羊驼', art: 'animal-alpaca', description: '好人阵营，属于民边。没有主动技能，可以发言和投票。' },
+  bear: { name: '熊', art: 'animal-bear', description: '好人阵营，神职。整夜结算后，如果你仍存活，且左右最近的存活玩家中有狼人，天亮时会公布「熊咆哮了」。' },
+  foxCub: {
+    name: '子狐', art: 'animal-fox-cub',
+    description: '好人阵营，神职。从第二夜起，整局可迷惑一名其他玩家一次。选中狼人时封住当夜狼刀，选中狼美人时同时封住她的魅惑。也可以跳过。',
+  },
+  pufferfish: {
+    name: '河豚', art: 'animal-pufferfish',
+    description: '好人阵营，神职。最终放逐票结算后，你可以翻牌一次，带走仍可被选中的投你玩家。轮到你被放逐时，先保留翻牌机会。',
+    notes: ['若一次发动同时带走场上所有剩余的狼人和羊驼，狼人获胜。',
+      '被狼刀带走时，天亮翻牌，当天狼美人的技能失效。'],
+  },
+  whiteCat: {
+    name: '白猫', art: 'animal-white-cat',
+    description: '好人阵营，神职。首次受到致死效果时翻牌，仍可发言、投票、持有警徽，并计入神边。',
+    notes: ['翻牌后免疫重复致死，也不能成为狼刀、魅惑、迷惑或放逐目标。',
+      '下次完整放逐结算结束后离场。狼人的有效自爆也会触发离场。'],
+  },
 };
+
+const animalWolfBeauty = {
+  ...roles.wolfBeauty,
+  description: '狼人阵营。首夜和狼队认人。第二夜起先参与狼刀，再私下魅惑一名其他玩家。出局时，若技能有效且对局继续，被魅惑者也会出局。',
+  notes: ['不能自爆，普通狼刀也不能选择你。不能连续两夜选同一个座位。'],
+};
+
+export function roleForBoard(board, role) {
+  return board === 'animal' && role === 'wolfBeauty' ? animalWolfBeauty : roles[role];
+}
 
 export const thiefDraw = ['poisoner', 'dreamer', 'hunter', 'medium'];
 
@@ -109,10 +137,12 @@ export const nightSchedules = {
   mechanical: ['guard', 'knife', 'witch', 'mechanical', 'medium', 'hunter'],
   classic: ['mixed', 'knife', 'witch', 'seer', 'hunter'],
   thief: ['thief-start', 'dreamer', 'knife', 'poisoner', 'medium', 'hunter'],
+  animal: ['foxCub', 'knife', 'wolfBeauty'],
   custom: ['magician', 'mixed', 'guard', 'dreamer', 'knife', 'wolfBeauty', 'witch', 'poisoner', 'seer', 'medium', 'hunter'],
 };
 
 export function nightCallOrder(board, round, lineup) {
+  if (board === 'animal' && round === 1) return ['knife'];
   return nightSchedules[board].filter(slot => {
     if ((slot === 'mixed' || slot === 'thief-start') && round > 1) return false;
     if (slot === 'knife') return board !== 'thief' || round > 1;
@@ -135,5 +165,9 @@ export const boards = {
   thief: {
     name: '盗宝大师',
     preview: [...fourVillagers, 'wolf', 'wolf', 'wolfKing', 'thief', 'masked', null, null, null],
+  },
+  animal: {
+    name: '动物梦境',
+    preview: [...Array(4).fill('alpaca'), ...threeWolves, 'wolfBeauty', 'bear', 'foxCub', 'pufferfish', 'whiteCat'],
   },
 };

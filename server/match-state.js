@@ -40,6 +40,14 @@ export function livingPlayers(match) {
   return match.players.filter(player => !player.death);
 }
 
+export function isTargetable(player) {
+  return !player.death && !player.whiteCatPending;
+}
+
+export function hasOpeningRecognition(match) {
+  return match.board === 'animal' || (match.board === 'custom' && match.customRules?.firstNightKnife === 'disabled');
+}
+
 export function currentRole(player) {
   if (player.role === 'thief') return player.form === 'power' ? player.extra[0] : 'villager';
   return player.role;
@@ -59,10 +67,10 @@ export function finishMatch(match, winner) {
 export function checkVictory(match) {
   const living = livingPlayers(match);
   const good = living.filter(player => !isWolf(player));
+  const civilian = player => ['mixed', 'villager', 'alpaca'].includes(player.role);
   const wolvesWin = match.customRules?.victoryMode === 'town'
     ? good.length === 0
-    : !good.some(player => ['mixed', 'villager'].includes(player.role))
-      || !good.some(player => !['mixed', 'villager'].includes(player.role));
+    : !good.some(civilian) || !good.some(player => !civilian(player));
   if (wolvesWin) {
     finishMatch(match, 'wolves');
   } else if (!living.some(isWolf)) {
@@ -72,15 +80,24 @@ export function checkVictory(match) {
 }
 
 // Related deaths become formal together, so both victory conditions see the same roster.
-export function formalDeaths(match, deaths) {
+export function formalDeaths(match, deaths, { whiteCatDeparture = false } = {}) {
   if (match.winner) return [];
 
   const departed = [];
-  for (const { seat, cause, time } of deaths) {
+  for (const { seat, cause, time, round = match.round } of deaths) {
     const player = playerAt(match, seat);
     if (!player || player.death) continue;
-    player.death = { seat, cause, time, round: match.round };
+    const death = { seat, cause, time, round };
+    if (player.role === 'whiteCat' && !whiteCatDeparture) {
+      if (!player.whiteCatPending) {
+        player.whiteCatPending = death;
+        if (time !== 'night') revealPublicRole(match, player, 'day');
+      }
+      continue;
+    }
+    player.death = death;
     delete player.delayedDeath;
+    delete player.whiteCatPending;
     departed.push(player.death);
   }
   if (departed.length) checkVictory(match);
@@ -89,6 +106,12 @@ export function formalDeaths(match, deaths) {
 
 export function revealDeaths(match, deaths) {
   for (const { seat } of deaths) playerAt(match, seat).announced = true;
+}
+
+export function revealPublicRole(match, player, phase) {
+  if (player.publicRole) return;
+  player.publicRole = player.role;
+  addHistory(match, phase, 'role-revealed', { seat: player.seat, role: player.role });
 }
 
 export function addHistory(match, phase, kind, detail = {}) {

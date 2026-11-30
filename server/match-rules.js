@@ -1,4 +1,4 @@
-import { isPackWolf, playerAt } from './match-state.js';
+import { isPackWolf, isTargetable, playerAt } from './match-state.js';
 import { nightTarget } from './night-resolution.js';
 import { pendingVoters } from './match-vote.js';
 import { nightSchedules } from '../public/boards.js';
@@ -17,7 +17,10 @@ export const matchRules = {
   nightChoices(match, player, kind) {
     const { alive } = match.night;
     switch (kind) {
-      case 'knife': return [null, ...alive.filter(seat => !['wolfKing', 'wolfBeauty'].includes(playerAt(match, seat).role))];
+      case 'knife': return [null, ...alive.filter(seat => {
+        const target = playerAt(match, seat);
+        return isTargetable(target) && !['wolfKing', 'wolfBeauty'].includes(target.role);
+      })];
       case 'mixed':
       case 'seer': return alive.filter(seat => seat !== player.seat);
       case 'witch': return witchChoices(match, player);

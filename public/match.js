@@ -34,6 +34,7 @@ const labels = {
   mixed: '混血儿选择榜样', 'mechanical-guard': '机械守卫', 'mechanical-poison': '机械女巫',
   poison: '毒师请选择目标', 'extra-knife': '机械狼额外刀', 'gun-check': '查看枪态',
   charm: '狼美人选择魅惑目标', swap: '魔术师交换号码牌',
+  foxCub: '子狐选择迷惑目标', pufferfish: '河豚决定是否翻牌',
 };
 
 export function matchLabel(control) {
@@ -47,6 +48,7 @@ export function choiceLabel(value, control, seats) {
   if (control.kind === 'start-timer') return `${value}秒`;
   if (control.kind === 'direction') return value === -1 ? '左起发言' : '右起发言';
   if (control.kind === 'candidacy') return value ? '上警' : '不上警';
+  if (control.kind === 'pufferfish') return value ? '翻牌带走' : '跳过';
   if (value === null) return { vote: '弃票', shoot: '不开枪', badge: '撕毁警徽', knife: '不击杀' }[control.action ?? control.kind] ?? '跳过';
   if (value === 'power') return '神牌';
   if (value === 'common') return '村民牌';
@@ -122,6 +124,9 @@ export function matchPanel(match, button, options) {
   const nightResult = match.history.findLast(event => event.kind === 'night-result' && event.round === round);
   const results = phase !== 'night' && nightResult ? `<p>${nightResult.seats.length ? `昨夜出局：${nightResult.seats.join('、')}号` : '昨夜平安，无人出局'}</p>` : '';
   const duel = match.history.findLast(event => event.kind === 'duel' && event.round === round);
+  const animalEvents = match.history.filter(event => event.round === round
+    && (['bear-signal', 'role-revealed', 'pufferfish-blast'].includes(event.kind)
+      || (event.kind === 'departed' && match.revealedRoles?.[event.seat] === 'whiteCat')));
   const cue = match.nightCue;
   return `<section class="match-panel" aria-label="当前对局">
     <h2>${finished ? '对局结果' : phase === 'night' ? `第${round}晚` : `第${round}天`}</h2>
@@ -134,6 +139,7 @@ export function matchPanel(match, button, options) {
       <p>警下：${seatList(electionRoster.voters)}</p>
       <p>已退水：${seatList(electionRoster.withdrawn)}</p>` : ''}
     ${match.exileRunoffCandidates?.length ? `<p>PK：${seatList(match.exileRunoffCandidates)}</p>` : ''}
+    ${animalEvents.map(event => `<p>${historyText(event)}</p>`).join('')}
     ${results}${duel ? `<p>${historyText(duel)}</p>` : ''}${tally}
     ${timer ? (timer.deadline ? `<time data-match-deadline="${timer.deadline}">${timerText(timer.deadline - Date.now())}</time>`
       : `<p>${timerText(timer.remaining)}${timer.remaining ? '（暂停）' : ''}</p>`) : ''}
@@ -153,6 +159,9 @@ function historyText(event) {
     'exile-vote': '放逐票', 'sheriff-vote': '警长票', 'host-elimination': '被房主标记出局',
   }[event.kind];
   if (event.kind === 'night-result') return seats ? `${seats}号出局` : '平安夜';
+  if (event.kind === 'bear-signal') return event.roared ? '熊咆哮了' : '熊没有咆哮';
+  if (event.kind === 'role-revealed') return `${event.seat}号翻牌为${roles[event.role].name}`;
+  if (event.kind === 'pufferfish-blast') return seats ? `河豚发动技能，带走${seats}号` : '河豚发动技能';
   if (event.kind === 'peaceful-day') return '无人被放逐';
   if (event.kind === 'sheriff' || event.kind === 'badge') return event.seat ? `${event.seat}号持有警徽` : '警徽流失';
   if (event.kind === 'nomination') return seats ? `警长归票：${seats}号` : '警长不归票';
