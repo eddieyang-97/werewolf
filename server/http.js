@@ -3,8 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createRooms, RoomError } from './rooms.js';
 import { roles } from '../public/boards.js';
+import { recommendedArtwork } from '../public/recommended.js';
 
-const artwork = new Set(['home', 'room', 'empty-seat', ...Object.entries(roles).map(([key, role]) => role.art ?? key)]);
+const artwork = new Set(['home', 'room', 'empty-seat', ...Object.entries(roles).map(([key, role]) => role.art ?? key), ...recommendedArtwork]);
 
 const files = {
   '/': ['index.html', 'text/html'],
@@ -12,6 +13,7 @@ const files = {
   '/match.js': ['match.js', 'text/javascript'],
   '/night-voice.js': ['night-voice.js', 'text/javascript'],
   '/boards.js': ['boards.js', 'text/javascript'],
+  '/recommended.js': ['recommended.js', 'text/javascript'],
   '/styles.css': ['styles.css', 'text/css'],
   ...Object.fromEntries([...artwork].map(name => [`/art/${name}.png`, [`art/${name}.png`, 'image/png']])),
 };
@@ -66,7 +68,7 @@ export function createApp(store, { clock = Date.now, revision = 'local', matchRu
         respond(res, 200, { status: 'ok', boot, revision });
         return;
       }
-      const isAppPage = roomPage.test(path) || ['/create', '/create/custom', '/join'].includes(path);
+      const isAppPage = roomPage.test(path) || ['/create', '/create/custom', '/create/recommended', '/join'].includes(path);
       const asset = isAppPage ? assets.get('/') : assets.get(path);
       if (req.method === 'GET' && asset) {
         const [body, type] = asset;
