@@ -23,6 +23,7 @@ Build a mobile browser app for friends playing at the same table or talking on a
 | 机械狼通灵师 | 3 小狼 and 1 机械狼, 4 神 (通灵师、女巫、守卫、猎人), and 4 村民. | §6.4 |
 | 预女猎白混 | 4 狼人, 4 神 (预言家、女巫、猎人、白痴／白神), and 4 民 (3 村民 and 1 混血儿). | §6.1 |
 | 盗宝大师 | 2 小狼, 1 狼王 and 1 盗宝大师, 4 ordinary 神, and 4 村民. The 盗宝大师 seat also holds one randomly assigned 神 card and one 村民 card. | §6.3 with the confirmed roster correction and draw restriction below |
+| 动物梦境 | 3 小狼, 1 狼美人, 4 神 (熊、子狐、河豚、白猫), and 4 羊驼. | [Board rules](#动物梦境-12-seat-preset) |
 
 For **盗宝大师**, the confirmed app roster replaces one of the three 小狼 listed in handbook v18.1 §6.3 with 狼王 (狼枪), consistent with that section's inspection and gun rules. Draw its 神 card once per deal from 毒师、摄梦人、猎人、通灵师. The eligible cards are equally likely. The draw and seat assignments are saved together and restored on retry or reconnect. The handbook's 12-seat deal uses 14 cards, with 盗宝大师 holding a wolf card and the two extra cards.
 
@@ -56,7 +57,7 @@ For **盗宝大师**, the confirmed app roster replaces one of the three 小狼 
 ### Mobile setup screens
 
 - **Home and setup.** Make 创建房间, 加入房间, and 回到最近一局 the primary home actions. Creating a room opens the quick preset selector with the three boards, then previews the selected board's player count and role lineup before confirmation. For 盗宝大师, show four ordinary 神 seats and label the four possible cards for the Thief's random draw. Keep the actual draw out of the public preview and lobby.
-- **Recommended configurations.** Open 推荐配置 from 快速配置. Match the supplied recommendation list and public role dialog layout. Keep the three built-in presets in 快速配置 and list the recommended custom lineups with role counts and tappable role descriptions. Expose seat totals to assistive technology and show them in the setup preview. 使用 loads an editable custom lineup with the default room settings. The host still confirms room creation. Show [动物梦境](#动物梦境-12-seat-candidate) as a preview with no room creation action.
+- **Recommended configurations.** Open 推荐配置 from 快速配置. Match the supplied recommendation list and public role dialog layout. Keep the three quick presets in 快速配置. List the recommended custom lineups and the fixed [动物梦境 preset](#动物梦境-12-seat-preset) with role counts and tappable role descriptions. Expose seat totals to assistive technology and show them in setup. 使用 loads editable custom lineups with default room settings or opens the fixed 动物梦境 preview. The host confirms room creation from either setup.
 - The recommended custom lineups all use 4 村民 and begin their 神 lineup with 预言家、女巫. 狼王守卫、狼王摄梦、狼王魔术师 each use 3 狼人 and 1 狼王, with 猎人 and 守卫、摄梦人 or 魔术师 respectively. 狼美骑士 uses 3 狼人 and 1 狼美人 with 骑士 and 守卫. 预女猎白 uses 4 狼人 with 猎人 and 白痴. Apply the app's documented custom-room rules to all five lineups.
 - **Room and seat grid.** Place the room code, setup status, own seat number, and 查看我的身份 above the room actions and three-column seat grid. Show the host, connection status, and readiness with clear labels. Keep the invite and 本局配置 accessible. In 房主操作, let the host select a guest and confirm removal before the deal. Tell a removed guest that their room session has ended.
 - **Role and confirmation panels.** Open a dismissible, private role card on demand after the deal. Show the larger role artwork, name, ability description, and relevant rule notes for this app. Reuse the card for 机械狼 and 盗宝大师 with each role's own copy. Only the 盗宝大师 seat sees its two extra cards in that widget. Return the player to the lobby when the card is dismissed. Enable 准备就绪 for each seated player after they view their role and update readiness only when they confirm that action. Ask the host to confirm the deal before locking the roster.
@@ -76,7 +77,7 @@ Deploy M1 from the private GitHub repository to a Render web service. Serve the 
 ### M1 acceptance
 
 - On portrait iPhone Safari and Android Chrome, create a room, join from a link and a code, and complete a 12-seat deal and readiness flow. Verify that closing the role card or cancelling the readiness confirmation leaves the seat 未准备, and that confirming changes it to 已准备. Check the three presets, role card, and seat grid on a narrow phone. Verify all three presets deal their expected seat and card counts.
-- On a narrow phone, verify that the three quick presets appear in 快速配置. Browse 推荐配置 and verify that it lists the recommended custom lineups and 动物梦境. Open and dismiss a role description, verify role counts, and edit a recommended lineup before creating a room. Verify that 动物梦境 can be previewed without creating a room.
+- On a narrow phone, verify the three quick presets in 快速配置 and check role counts and descriptions in 推荐配置. Edit a recommended custom lineup and create a room. For 动物梦境, verify fixed-lineup preview, confirmation, and room creation.
 - Create custom lineups below and above 12 seats and check role search, tabs, quantities, validation, and preview on a narrow phone. Deal a custom room and verify the lineup, private assignments, and match start survive reconnect and restart. Verify 狼王's private action, knife restrictions, inspections, and exile resolution through play.
 - Verify 狼美人’s night and daytime charm, 魔术师’s private redirection and per-seat limit, and both 骑士 duel outcomes, including a duel against 狼王 with and without immediate victory.
 - Set each sheriff mode from the bottom sheet. Check that cancelling preserves the selection and that the confirmed mode survives room restart and rematch. Verify D1 and D2 after self-destructs in both badge modes and verify discussion and exile voting in a room with 无警徽.
@@ -110,7 +111,7 @@ The host can start Night 1 once all players have confirmed 准备就绪 and are 
 The host can open the sheriff election, advance ordinary discussion and last words, publish resolved night information, open voting, and start the next night when the server permits each transition. Night publication follows the sheriff election and interruption rules. The server checks victory as soon as a death is formal, including before a host announcement.
 
 - **Sheriff speeches.** The table handles speeches in the first round and PK. Show the election roster throughout the speech phase. After speeches, the host taps 开始投票 once to open the ballot. Omit speaker tracking, the per-speaker finish control, and the countdown in these phases.
-- **Exile voting.** After the table finishes ordinary discussion, the host taps 发起放逐投票. Advancing individual speakers is optional. Complete any delayed departures and badge handling before moving on. With a sheriff, collect the sheriff's final nomination or decision to skip before automatically starting the ballot. Multiple nominations go to PK. Without a sheriff, start the ordinary ballot directly. During exile PK, list the candidates in speaking order and wait for the host to start the PK ballot. In both exile ballots, keep votes private until the host taps 开票, even after every eligible player votes.
+- **Exile voting.** After the table finishes ordinary discussion, the host taps 发起放逐投票. Advancing individual speakers is optional. Complete any departures due at that point and their badge handling before moving on. With a sheriff, collect the sheriff's final nomination or decision to skip before automatically starting the ballot. Multiple nominations go to PK. Without a sheriff, start the ordinary ballot directly. During exile PK, list the candidates in speaking order and wait for the host to start the PK ballot. In both exile ballots, keep votes private until the host taps 开票, even after every eligible player votes.
 - **Discussion timer.** Provide a shared countdown the host can start during ordinary discussion and last words. Treat expiry as a cue to finish speaking. The phase changes through the legal game control.
 - **Voting progress.** Only the host sees live ballot counts and pending seats. During sheriff and exile ballots, including both runoff types, the host can review the pending seats and keep waiting or confirm early closure in a second prompt. Tell the host that seats still pending at closure count as abstentions.
 - **转交房主.** The host can transfer room ownership to another online, seated player during setup, play, or after a match. The receiving player gains host controls immediately. Both players keep their current seats, assignments, and in-game authority.
@@ -217,40 +218,23 @@ The shared requirements also apply to custom lineups. The server may simplify ph
 - Bots finish their own speaking turns automatically after a six-second pause so humans can see the turn and use legal interruptions. The host can still advance a speech manually. Human players keep control of their own turns, and a human host controls dealing, starting, public phase changes and rematches. Robots retain their seats for the next deal.
 - When only bots have ballots pending in a sheriff vote or runoff, apply the same pause before bots act. These pauses apply regardless of hidden roles.
 
-## Later candidates
+## 动物梦境 (12-seat preset)
 
-| Board | Gameplay additions | Handbook reference |
-| --- | --- | --- |
-| 假面舞会 | Hidden wolf, dance pool, and mask interactions. | §6.2 |
-| 预女骑守 | Knight duel and Guard interactions. | §6.5 |
-| 动物梦境 | Proposed first-night restrictions, public bear signals, one-use knife block and vote retaliation, delayed cat departure, and charm interactions. | Candidate specification below |
+**Official reference.** The [publisher's guide](https://langrensha.com/news/official/20211025/26904_981415.html) gives the 12-seat lineup, 熊's living-neighbor signal, 子狐's N2 start and one-use block, 河豚's optional post-vote retaliation and knife-triggered charm suppression, and 白猫's delayed departure. Its 河豚 example awards the wolves victory when one activation removes the remaining 羊驼 and wolves. The guide gives no exact order for an exile death chain relative to 河豚's decision. A [contemporary strategy article](https://a.4399.cn/gl/25407640_113743.html) describes giving 河豚 priority and counting both PK ballots. The app uses the ordering and final-ballot rule below.
 
-### 动物梦境 (12-seat candidate)
+**App house rules**
 
-This is a candidate for a future playtest outside M1–M3 acceptance and the currently supported custom-role pool. The [official guide (2021-10-25)](https://langrensha.com/news/official/20211025/26904_981415.html) gives the lineup, role descriptions and the 河豚 victory example. The candidate includes the proposed app rules and open rulings below.
+- Use 屠边, 双爆吞警徽 and the shared self-destruct windows. 羊驼 counts as 民. These roles are available through the fixed preset. N1 runs private wolf recognition with no knife or charm, using the existing recognition timing. From N2, act in the order 子狐 → pack → 狼美人. The pack may pass.
+- Compute 熊's signal at the end of whole-night effects using the actual surviving seats. Include a pending 白猫 among those seats. The result is positive when 熊 survives and either closest surviving neighbor around the table is a wolf. Announce the saved result after any sheriff election and before the night death announcement, including interrupted days that reach publication. The signal exposes neither seat identities nor individual factions.
+- From N2, 子狐 can pass or choose another living, targetable seat once per match. A non-pass consumes the use and supplies no inspection. A wolf choice suppresses the ordinary knife. Choosing 狼美人 also suppresses that night's charm and leaves no previous charm target or consecutive-target restriction. Collect wolf choices as usual with no block notice and apply suppression to the effect.
+- 狼美人 follows the ordinary target, knife and self-destruct restrictions. The current charm expires when the next night starts. If she is exiled or taken out by 河豚, run eligible last words, then charm and badge if play continues. A charmed 白猫 uses its normal delay and a charmed 河豚 gets neither its post-vote window nor its knife-triggered reveal. A charmed victim has no daytime last words.
+- Use only votes to 河豚 on the final completed exile ballot, including a final tie. Ignore abstentions and weights. An initial tie that opens PK, or a self-destruct that aborts voting, gives no skill window. Only still-living targetable voters qualify. If another player is exiled, settle that death, last words, charm and badge first. Offer a private flip-or-pass choice only to a living, unspent 河豚 with at least one eligible voter. If 河豚 is the exile target, offer its own window before that formal exile, then settle the exile if it is still alive and play continues. Passing leaves the use and identity private.
+- Revealing 河豚 for its active skill consumes the use. Apply all direct lethal effects as a single batch, subject to 白猫's delay and immunity. Check victory on that formally departed set before subsequent death skills and badge handling. The simultaneous wolf/羊驼 elimination awards the win to the wolves. Direct blast victims have no last words. A wolf knife kill on 河豚 reveals it at the next death announcement and disables charm during that day even if 河豚 already used the active skill.
+- The first lethal effect on 白猫 saves the cause and reveals the card at the effect's normal publication point. 白猫 remains eligible to speak, vote and hold or receive the badge, counts as 神, and cannot be targeted by knife, charm, 子狐 or exile. Repeated lethal effects leave its pending state intact. A full exile resolution or a legal self-destruct triggers formal departure. For voting, use the next completed exile resolution after the trigger, with a final tie counting as completed and a skipped or abandoned vote excluded. For self-destruct, settle the wolf's formal death and check victory first, then settle the pending 白猫 if play continues. For voting, finish ordinary exile, 河豚 and resulting death chains before settling a 白猫 that was pending when the final ballot closed. Check victory at every formal death node and stop immediately on a win. Process 白猫's eligible original-cause last words and badge at formal departure.
 
-**Candidate configuration and mechanics**
+**Acceptance targets**
 
-- Deal exactly 12 seats: 3 小狼 and 1 狼美人, 4 神 (熊、子狐、河豚、白猫), and 4 民 (羊驼, equivalent to ordinary villagers). Use 屠边 as the proposed app win condition. The host remains a player and cannot inspect hidden roles or targets.
-- Under the proposed app opening, wolves meet privately on N1. The ordinary knife and 狼美人 charm begin on N2. Confirm both wolf restrictions before implementation. The official guide places 子狐's first possible action on N2. 熊 produces its first public result for D1.
-- 熊: at dawn, use the nearest surviving seat in each direction around the circular seating order. Publicly announce 熊咆哮了 if 熊 is alive and at least one neighbor is a wolf; otherwise announce 熊没有咆哮. Do not publish the bear's seat or the neighbors' individual factions. A dead bear and a living bear with two good neighbors produce the same negative announcement.
-- 子狐: once per match from N2, privately choose a player to迷惑 or defer the action. A wolf target suppresses the pack's ordinary knife for that night; targeting 狼美人 also suppresses her charm for that night. A good target consumes the use without suppressing the wolves. Do not treat a successful block as a public inspection.
-- 河豚: once per match, after exile voting, may reveal and eliminate the players who voted for it in that ballot. The ability can be used even if it did not receive the highest vote total; it survives its own ability if not otherwise eliminated. If the wolves kill 河豚 at night, reveal it at dawn and suppress 狼美人's skill during that day. Resolve the exact ordering and remaining-use conditions before implementation.
-- Treat the direct victims of one 河豚 activation as a simultaneous resolution for victory checks. If it eliminates all remaining 羊驼 and all remaining wolves, the wolves win. This applies the shared simultaneous-victory rule and matches the outcome in the official guide.
-- 白猫: on an otherwise lethal outcome, reveal its role and defer formal departure until after its next exile vote. It is still a god-side seat during that delay; do not substitute the existing 蒙面人 speech-based departure mechanic. Confirm the legal actions, immunity and exact departure checkpoint.
-- 狼美人 joins the pack and cannot self-destruct. She can privately charm a target from N2 under the proposed opening. A qualifying death can cause that target to follow. Confirm the charm triggers and their precedence for this board.
-
-**Rulings required before implementation**
-
-- Determine whether the existing sheriff election and self-destruct rules apply without modification, the dawn bear announcement's position relative to election, deaths, last words and badge handling, and whether a pending 白猫 counts as a surviving neighbor.
-- Define night action order and information boundaries: whether the pack or 狼美人 receives any explicit block notice, which targets 子狐 may choose, how a consumed use is stored, and whether a blocked charm clears any prior target. Confirm the pack's ability to pass voluntarily. A quiet night alone is not proof of the target's faction if passing is legal.
-- For 河豚, define whether the trigger is the final decisive ballot or another ballot, behavior on a first/second tie or aborted vote, how abstentions and badge weighting affect target membership, and whether a non-exiled 河豚 may activate with no voters. Define how the activation and its batch of direct deaths are ordered relative to normal exile, other victory checks, last words, charm and the badge. Confirm whether an already-spent 河豚 still suppresses charm when knifed, and whether charm-caused death bypasses 河豚's skills.
-- For 白猫, confirm whether a daytime exile delays through the following day's vote, whether self-destruct, a tied vote or skipped voting advances the departure checkpoint, whether repeated lethal effects are ignored, and whether charm overrides the delay. Specify speaking, voting, badge and target eligibility until departure. Confirm the precedence if the final wolf is exiled at the vote that also triggers the last god's delayed departure.
-- For 狼美人, confirm valid targets, consecutive-target restrictions and each death trigger (including 河豚's blast), whether the pack may knife her, whether the target receives last words, and charm suppression/expiry across nights. Resolve interactions with immediate victory and 白猫 explicitly rather than inheriting conflicting custom rules.
-
-**Acceptance targets for a future implementation**
-
-- Verify the 12-seat roster, hidden role distribution and independent player/spectator/reconnect views. Once the first-night wolf rules are confirmed, verify private recognition and each role's permitted actions on N1 and N2. Exercise 熊 with zero, one and two wolf neighbors, neighbor removal and wraparound, a dead bear, and pending 白猫.
+- Verify the 12-seat roster, hidden role distribution and independent player/spectator/reconnect views. Verify N1 private recognition and N2 legal actions. Exercise 熊 with zero, one and two wolf neighbors, neighbor removal and wraparound, a dead bear, and pending 白猫.
 - Exercise 子狐 deferring, targeting good, targeting a small wolf, and targeting 狼美人, including a blocked charm and no duplicate ability consumption on retry or reconnect.
 - Exercise 河豚 when exiled and when not exiled, with mixed-faction voters, abstentions, ties/runoffs, and a 狼美人 among the victims. Verify night knife suppression, the once-per-match resource, terminal victory stopping pending effects, and no premature public disclosure.
 - In a decisive ballot, have the last ordinary wolf and last 羊驼 vote for 河豚 while another god remains alive. When 河豚 activates and both voters leave, verify a wolf victory. Reverse the two voters' seat order and verify the same outcome.
@@ -259,7 +243,7 @@ This is a candidate for a future playtest outside M1–M3 acceptance and the cur
 
 **Non-normative balance research (not gameplay requirements)**
 
-At D2 before ordinary speeches, after all applicable formal deaths and victory checks, let g be surviving wolves and w be the smaller remaining god/villager count. The table assumes the proposed no-knife opening, one ordinary D1 exile, no additional charm/blast/delayed effects, and at most one formal N2 death.
+At D2 before ordinary speeches, after all applicable formal deaths and victory checks, let g be surviving wolves and w be the smaller remaining god/villager count. The table assumes the no-knife opening, one ordinary D1 exile, no additional charm/blast/delayed effects, and at most one formal N2 death.
 
 | D1 exile | N2 formal death | g | w | Turn lead |
 | --- | --- | ---: | ---: | --- |
@@ -272,13 +256,19 @@ At D2 before ordinary speeches, after all applicable formal deaths and victory c
 | God | Villager | 4 | 3 | Wolves |
 | God | None | 4 | 3 | Wolves |
 
-The god-exile rows exclude unresolved 白猫 delayed death and additional 河豚 victims. D1 loss of 熊 removes future information; loss of 子狐 removes the unspent knife block; loss of 河豚 may produce extra victims; loss of 白猫 is not necessarily a formal departure on D1. Losing a god is therefore not equivalent in strategic value to losing a villager even when the count is identical.
+The god-exile rows assume a formal departure and exclude additional 河豚 victims. Losing 熊 removes future information. Losing 子狐 removes any unspent block. 河豚 may produce additional departures, and 白猫 can remain in play after D1 exile.
 
-A conditional example: D1 exiles 子狐; N2 kills 熊; N3 kills 河豚; N4 targets 白猫, with D2–D4 each removing one wolf and no intervening charm/blast or other extra death. Under the proposed delay through D4 voting, one wolf remains when the last god departs, so the wolves win if that departure resolves as assumed. This is a possible route with known god positions and specified opponent choices, not a proof of a forced win. The unresolved departure and charm rulings matter.
+A conditional route exiles 子狐 on D1, knives 熊 on N2 and 河豚 on N3, and flips 白猫 with the N4 knife. If D2–D4 each remove one wolf and there are no other departures, one wolf remains when 白猫 leaves after the D4 vote. The wolves win through 屠神. This route assumes the wolves identify those gods and the stated votes occur.
 
 For randomized seating, conditional on a known living 熊 at D1 and no other information, zero/one/two wolf neighbors occur with probabilities 21/55, 28/55, and 6/55. Given a roar, either specified neighbor is a wolf with probability 10/17; both are wolves with probability 3/17. A silent living 熊 certifies both neighbors as good. Subsequent neighbor changes can constrain earlier identities, but the public announcement alone does not authenticate a claimed bear.
 
 Playtest priorities: D1 god versus villager exile; 子狐 early use versus deferral (especially against 狼美人); 河豚's deterrence of concentrated wolf votes and mixed-faction blast outcomes; 白猫's actual extra voting opportunity; and 狼美人 charm timing/target choice. Compare outcome distributions by opening and legal strategy rather than treating a turn lead or a conditional route as an equilibrium win rate.
 
+## Later candidates
+
+| Board | Gameplay additions | Handbook reference |
+| --- | --- | --- |
+| 假面舞会 | Hidden wolf, dance pool, and mask interactions. | §6.2 |
+| 预女骑守 | Knight duel and Guard interactions. | §6.5 |
 
 Personal notes, further narration, and in-app chat or voice are candidates for later playtests. Rankings, profile navigation, links to other games, feedback, and decorative cover images are optional widgets. Redeal during setup is a candidate for a recovery tool. Define its permitted phases and effects before adding it.
