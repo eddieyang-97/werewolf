@@ -61,6 +61,7 @@ test('recommended configurations preview roles and apply supported lineups on a 
   for (const [label, art] of [['羊驼 X 4', 'alpaca'], ['熊', 'bear'], ['子狐', 'fox-cub'], ['河豚', 'pufferfish']]) {
     await animal.getByRole('button', { name: label, exact: true }).click();
     await dialog.locator(`img[src="/art/animal-${art}.png"]`).evaluate(img => img.decode());
+    if (art === 'pufferfish') assert.match(await dialog.locator('.role-notes').innerText(), /所有剩余的狼人和羊驼，狼人获胜/);
     await dialog.getByRole('button', { name: '我知道了' }).click();
   }
 
