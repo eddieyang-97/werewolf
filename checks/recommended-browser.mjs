@@ -9,9 +9,8 @@ const customBoards = [
   ['狼王守卫', '狼王', '猎人', '守卫'],
   ['狼王摄梦', '狼王', '猎人', '摄梦人'],
   ['狼王魔术师', '狼王', '猎人', '魔术师'],
-  ['预女猎骑', '狼人', '猎人', '骑士'],
+  ['狼美骑士', '狼美人', '骑士', '守卫'],
   ['预女猎白', '狼人', '猎人', '白痴'],
-  ['狼美人骑士', '狼美人', '骑士', '守卫'],
 ];
 
 test('recommended configurations preview roles and apply supported lineups on a narrow phone', { timeout: 30_000 }, async t => {
@@ -77,9 +76,13 @@ test('recommended configurations preview roles and apply supported lineups on a 
     await page.goBack();
   }
 
-  await entry('狼王魔术师').getByRole('button', { name: '使用狼王魔术师' }).click();
-  await page.getByRole('button', { name: '减少狼人' }).click();
+  await entry('狼美骑士').getByRole('button', { name: '使用狼美骑士' }).click();
+  await page.getByRole('button', { name: '好人阵营' }).click();
+  const guard = page.getByRole('button', { name: '守卫', exact: true });
+  await guard.click();
   assert.equal(await page.locator('.player-count strong').textContent(), '11人');
+  await guard.click();
+  assert.equal(await page.locator('.player-count strong').textContent(), '12人');
   await page.getByRole('button', { name: '确认创建' }).click();
   const create = page.getByRole('dialog', { name: '创建房间' });
   await create.getByLabel('你的昵称').fill('配置测试');
@@ -91,7 +94,7 @@ test('recommended configurations preview roles and apply supported lineups on a 
   const info = await infoResponse.json();
   assert.equal(info.board, 'custom');
   assert.deepEqual(info.lineup, [
-    'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolfKing', 'seer', 'witch', 'hunter', 'magician',
+    'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf', 'wolfBeauty', 'seer', 'witch', 'knight', 'guard',
   ]);
   assert.deepEqual(errors, []);
 });

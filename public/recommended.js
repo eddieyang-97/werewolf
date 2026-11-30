@@ -14,9 +14,8 @@ export const recommendedConfigs = {
   'wolf-king-guard': customRecommendation('狼王守卫', 'wolfKing', 'hunter', 'guard'),
   'wolf-king-dreamer': customRecommendation('狼王摄梦', 'wolfKing', 'hunter', 'dreamer'),
   'wolf-king-magician': customRecommendation('狼王魔术师', 'wolfKing', 'hunter', 'magician'),
-  'seer-witch-hunter-knight': customRecommendation('预女猎骑', 'wolf', 'hunter', 'knight'),
+  'wolf-beauty-knight': customRecommendation('狼美骑士', 'wolfBeauty', 'knight', 'guard'),
   'seer-witch-hunter-fool': customRecommendation('预女猎白', 'wolf', 'hunter', 'fool'),
-  'wolf-beauty-knight': customRecommendation('狼美人骑士', 'wolfBeauty', 'knight', 'guard'),
   'animal-dreamland': {
     name: '动物梦境',
     previewOnly: true,
