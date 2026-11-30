@@ -4,6 +4,7 @@ import {
 } from './boards.js';
 import { choiceLabel, exileVote, matchCommand, matchHistory, matchLabel, matchPanel, timerText, voteDetail } from './match.js';
 import { createNightVoice } from './night-voice.js';
+import { recommendedConfigs, recommendedRole } from './recommended.js';
 
 const root = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
@@ -218,8 +219,7 @@ function roleTile(roleId) {
   return `<div class="role-tile">${roleMark(roleId)}<span>${roles[roleId].name}</span></div>`;
 }
 
-function roleDescription(roleId) {
-  const { description, notes } = roles[roleId];
+function roleDescription({ description, notes }) {
   return `<p>${escape(description)}</p>${notes?.length
     ? `<ul class="role-notes">${notes.map(note => `<li>${escape(note)}</li>`).join('')}</ul>` : ''}`;
 }
@@ -281,7 +281,40 @@ function createScreen() {
     <div class="stack setup-actions">
       ${button('确认创建', 'create-details', { variant: 'secondary' })}
       ${button(customBoardName, 'custom-screen', { variant: 'secondary' })}
-    </div>`;
+    </div>
+    <a class="recommended-link" href="/create/recommended" data-go>推荐配置 <span aria-hidden="true">›</span></a>`;
+}
+
+function recommendedScreen() {
+  const entries = Object.entries(recommendedConfigs).map(([id, config]) => {
+    const counts = new Map();
+    for (const role of config.preview) counts.set(role, (counts.get(role) ?? 0) + 1);
+    const pills = [...counts].map(([role, count]) => `<button type="button" class="recommended-role"
+      data-action="recommended-role" data-value="${id}" data-role-id="${role ?? ''}" aria-haspopup="dialog">
+      ${recommendedRole(config, role).name}${count > 1 ? ` ×${count}` : ''}</button>`).join('');
+    return `<li class="recommended-config">
+      <div class="recommended-info">
+        <h2>${config.name}</h2><p class="recommended-count">${config.preview.length} 人</p>
+        <div class="recommended-roles">${pills}</div>
+      </div>
+      ${config.board
+        ? `<button type="button" class="button secondary recommended-use" data-action="use-recommendation"
+            data-value="${id}" aria-label="使用${config.name}">使用</button>`
+        : '<p class="recommended-status">仅供预览</p>'}
+    </li>`;
+  }).join('');
+  return `<h1>推荐配置</h1><ul class="recommended-list" role="list">${entries}</ul>`;
+}
+
+function showRoleCard(roleId, { role = roles[roleId], extra, reference = false } = {}) {
+  showDialog(reference ? '角色介绍' : '我的身份', `<div class="identity">
+    <div class="identity-detail" tabindex="0" role="region" aria-labelledby="identity-role">
+      ${Object.hasOwn(roles, roleId) ? roleMark(roleId) : ''}<h3 id="identity-role">${role.name}</h3>
+      ${roleDescription(role)}
+      ${extra ? `<h4 class="meta-label">你的额外牌</h4><div class="extra-cards">${extra.map(roleTile).join('')}</div>` : ''}
+    </div>
+    ${button('我知道了', 'close', { variant: 'identity-accept' })}
+  </div>`, 'identity-dialog', { focusTitle: reference });
 }
 
 const customTabs = { wolves: '狼人阵营', village: '好人阵营', other: '其他阵营', settings: '房间配置' };
@@ -428,12 +461,13 @@ function roomScreen() {
 }
 
 function render() {
-  const contents = { home, create: createScreen, custom: customScreen, join: joinScreen, room: roomScreen };
+  const contents = { home, create: createScreen, custom: customScreen, recommended: recommendedScreen, join: joinScreen, room: roomScreen };
   const historyOpen = screen === 'room' && showingHistory && lobby?.match;
   root.dataset.screen = historyOpen ? 'match-history' : screen;
   homeLink.hidden = screen === 'home';
-  homeLink.href = screen === 'custom' ? '/create' : '/';
-  homeLink.setAttribute('aria-label', historyOpen ? '返回对局' : screen === 'custom' ? '返回快速配置' : '返回首页');
+  const setupSubpage = screen === 'custom' || screen === 'recommended';
+  homeLink.href = setupSubpage ? '/create' : '/';
+  homeLink.setAttribute('aria-label', historyOpen ? '返回对局' : setupSubpage ? '返回快速配置' : '返回首页');
   root.innerHTML = historyOpen ? matchHistory(lobby.match.history, button) : contents[screen]();
   clearInterval(matchClock);
   const timer = root.querySelector('[data-match-deadline]');
@@ -456,12 +490,12 @@ function hideMatchActions() {
   if (dialog.open && dialog.hasAttribute('data-match-action')) dialog.close();
 }
 
-function showDialog(title, body, appearance = '', { matchAction = false } = {}) {
+function showDialog(title, body, appearance = '', { matchAction = false, focusTitle = false } = {}) {
   voteClosure = undefined;
   dialog.className = appearance;
   dialog.toggleAttribute('data-match-action', matchAction);
   const hasFooter = ['identity-dialog', 'ballot-dialog', 'settings-dialog', 'prompt-dialog', 'host-dialog', 'force-end-dialog'].includes(appearance);
-  dialog.innerHTML = `<div class="dialog-title"><h2 id="dialog-title">${escape(title)}</h2>${hasFooter ? '' : button('关闭', 'close', { variant: 'quiet' })}</div>${body}`;
+  dialog.innerHTML = `<div class="dialog-title"><h2 id="dialog-title"${focusTitle ? ' tabindex="-1" autofocus' : ''}>${escape(title)}</h2>${hasFooter ? '' : button('关闭', 'close', { variant: 'quiet' })}</div>${body}`;
   if (appearance === 'prompt-dialog') dialog.setAttribute('aria-describedby', 'dialog-description');
   else dialog.removeAttribute('aria-describedby');
   if (!dialog.open) dialog.showModal();
@@ -691,6 +725,7 @@ function leaveConnection() {
 }
 
 async function go(path, replace = false) {
+  const fromRecommendations = screen === 'recommended';
   nightVoiceOn = false;
   seenNightCue = undefined;
   nightActionClock = undefined;
@@ -719,9 +754,16 @@ async function go(path, replace = false) {
     code = match[1];
     credential = read(credentialKey(code));
   } else {
-    screen = path === '/create/custom' ? 'custom' : path === '/create' ? 'create' : path === '/join' ? 'join' : 'home';
+    const screens = { '/create/custom': 'custom', '/create/recommended': 'recommended', '/create': 'create', '/join': 'join' };
+    screen = screens[path] ?? 'home';
   }
   render();
+  if (screen === 'recommended' || (fromRecommendations && ['create', 'custom'].includes(screen))) {
+    const heading = root.querySelector('h1');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
   if (screen !== 'room') return;
   if (credential) {
     poll();
@@ -927,9 +969,7 @@ async function action(type, details = {}) {
     applyLobby(result.room, requestStartedAt);
     if (type === 'reveal') {
       const { role, extra } = result.assignment;
-      showDialog('我的身份', `<div class="identity"><div class="identity-detail" tabindex="0" role="region" aria-labelledby="identity-role">${roleMark(role)}<h3 id="identity-role">${roles[role].name}</h3>${roleDescription(role)}
-        ${extra ? `<h4 class="meta-label">你的额外牌</h4><div class="extra-cards">${extra.map(roleTile).join('')}</div>` : ''}</div>
-        ${button('我知道了', 'close', { variant: 'identity-accept' })}</div>`, 'identity-dialog');
+      showRoleCard(role, { extra });
     } else dialog.close();
   } catch (error) {
     if (edit && ['AVATAR', 'ACTION_ID', 'SPECTATOR_ONLY'].includes(error.code)) finishAvatarEdit(key, edit);
@@ -1019,7 +1059,7 @@ function showHelp(tabName = 'basic') {
     const categories = [['狼人阵营', id => wolves.has(id)], ['好人阵营', id => !wolves.has(id) && id !== 'mixed'], ['其他角色', id => id === 'mixed']];
     pages.roles = `<label for="role-query">搜索角色名称</label><input id="role-query" data-role-query placeholder="例如 通灵师">${categories.map(([name, filter]) => {
       const list = ids.filter(filter);
-      return list.length ? `<section class="help-role-group"><h3>${name}</h3>${list.map(id => `<details data-role-name="${roles[id].name}"><summary>${roleMark(id)}${roles[id].name}</summary>${roleDescription(id)}</details>`).join('')}</section>` : '';
+      return list.length ? `<section class="help-role-group"><h3>${name}</h3>${list.map(id => `<details data-role-name="${roles[id].name}"><summary>${roleMark(id)}${roles[id].name}</summary>${roleDescription(roles[id])}</details>`).join('')}</section>` : '';
     }).join('')}`;
   }
   showDialog('用法简介', tabs + pages[tabName]);
@@ -1066,6 +1106,24 @@ async function click(event) {
       render();
       root.querySelector(`[data-value="${value}"]`).focus();
       return;
+    }
+    case 'recommended-role': {
+      const roleId = control.dataset.roleId || null;
+      control.focus({ preventScroll: true });
+      return showRoleCard(roleId, { role: recommendedRole(recommendedConfigs[value], roleId), reference: true });
+    }
+    case 'use-recommendation': {
+      const config = recommendedConfigs[value];
+      if (!config?.board) return;
+      if (config.board === 'custom') {
+        customLineup.splice(0, customLineup.length, ...config.preview);
+        customTab = 'wolves';
+        customQuery = '';
+        Object.assign(customSettings, defaultCustomRules, { sheriffMode: defaultSheriffMode });
+        return go('/create/custom');
+      }
+      board = config.board;
+      return go('/create');
     }
     case 'custom-tab': {
       customTab = value;

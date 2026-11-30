@@ -27,6 +27,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 h1, h2, h3, h4, p { margin: 0; }
 h1 { margin: 0 0 14px; font-size: 1.14rem; text-align: center; }
 h2 { font-size: 1.12rem; }
+h1[tabindex="-1"]:focus, #dialog-title[tabindex="-1"]:focus { outline: none; }
 p { line-height: 1.6; }
 .screen-reader-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -88,6 +89,27 @@ form.stack > .button { width: min(100%, 190px); justify-self: center; margin-top
 .board-name { color: var(--green-text); text-align: center; }
 .setup-actions { margin-top: clamp(25px, 8vw, 45px); }
 .setup-actions .button { width: 100%; }
+.recommended-link {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: fit-content; min-height: 44px; margin: 0 auto; padding: 4px 12px;
+  color: var(--green-text); font-size: .9rem; font-weight: 650; text-decoration: none;
+}
+.recommended-link span { font-size: 1.25rem; }
+.recommended-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.recommended-config {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 13px; border: 1px solid #dce5d8; border-radius: 10px; background: #fafcf9;
+}
+.recommended-info h2 { display: inline; font-size: 1rem; }
+.recommended-count { display: inline; margin-inline-start: 8px; color: var(--muted); font-size: .8rem; white-space: nowrap; }
+.recommended-roles { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.recommended-role {
+  min-height: 30px; border: 1px solid transparent; border-radius: 14px; padding: 3px 8px;
+  color: #245632; background: #e8f2e4; font-size: .82rem; line-height: 1.25; white-space: nowrap;
+}
+.recommended-role:active { border-color: var(--green-border); }
+.recommended-use { color: var(--green-text); font-size: .9rem; }
+.recommended-status { color: var(--muted); font-size: .81rem; white-space: nowrap; }
 .custom-search { border: 0; border-radius: 24px; background: #f3f3f3; padding-inline: 16px; }
 .custom-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 6px; border-bottom: 1px solid var(--line); }
 .custom-tabs button { min-height: 44px; border: 0; border-bottom: 2px solid transparent; padding: 4px 0; background: var(--page); color: var(--green-text); font-size: .88rem; font-weight: 650; }
