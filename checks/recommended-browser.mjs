@@ -31,6 +31,10 @@ test('recommended configurations preview roles and apply supported lineups on a 
   page.on('pageerror', error => errors.push(error.message));
 
   await page.goto(origin + '/create');
+  const quickPresets = ['机械狼通灵师', '预女猎白混', '盗宝大师'];
+  assert.deepEqual(await page.locator('.presets button').allTextContents(), quickPresets);
+  await page.getByRole('button', { name: '盗宝大师' }).click();
+  assert.match(await page.locator('.draw-note').innerText(), /毒师、摄梦人、猎人、通灵师/);
   await page.getByRole('link', { name: '推荐配置' }).click();
   await page.getByRole('heading', { name: '推荐的配置' }).waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
@@ -39,7 +43,8 @@ test('recommended configurations preview roles and apply supported lineups on a 
   const entry = name => entries.filter({ has: page.getByRole('heading', { name, exact: true }) });
   const roleLabels = async card => (await card.locator('.recommended-role').allTextContents()).map(label => label.trim());
   await entry('动物梦境').waitFor();
-  assert.equal(await entries.count(), 10);
+  assert.equal(await entries.count(), customBoards.length + 1);
+  for (const name of quickPresets) assert.equal(await entry(name).count(), 0, name);
 
   const animal = entry('动物梦境');
   assert.deepEqual(await roleLabels(animal), ['羊驼 X 4', '狼人 X 3', '狼美人', '熊', '子狐', '河豚', '白猫']);
@@ -59,15 +64,6 @@ test('recommended configurations preview roles and apply supported lineups on a 
     await dialog.locator(`img[src="/art/animal-${art}.png"]`).evaluate(img => img.decode());
     await dialog.getByRole('button', { name: '我知道了' }).click();
   }
-
-  await entry('盗宝大师').getByRole('button', { name: '随机神牌 X 3' }).click();
-  await dialog.getByRole('heading', { name: '随机神牌' }).waitFor();
-  assert.match(await dialog.innerText(), /毒师、摄梦人、猎人、通灵师/);
-  await page.keyboard.press('Escape');
-  await entry('盗宝大师').getByRole('button', { name: '使用盗宝大师' }).click();
-  await page.getByRole('heading', { name: '快速配置' }).waitFor();
-  assert.equal(await page.getByRole('button', { name: '盗宝大师' }).getAttribute('aria-pressed'), 'true');
-  await page.goBack();
 
   for (const [name, fourthWolf, thirdGod, fourthGod] of customBoards) {
     const card = entry(name);

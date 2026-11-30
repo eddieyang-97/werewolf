@@ -291,17 +291,17 @@ function recommendedScreen() {
     const counts = new Map();
     for (const role of config.preview) counts.set(role, (counts.get(role) ?? 0) + 1);
     const pills = [...counts].map(([role, count]) => `<button type="button" class="recommended-role"
-      data-action="recommended-role" data-value="${id}" data-role-id="${role ?? ''}" aria-haspopup="dialog">
+      data-action="recommended-role" data-value="${id}" data-role-id="${role}" aria-haspopup="dialog">
       <span>${recommendedRole(config, role).name}${count > 1 ? ` X ${count}` : ''}</span></button>`).join('');
     return `<li class="recommended-config">
       <div class="recommended-info">
         <h2>${config.name}</h2><p class="screen-reader-only">${config.preview.length} 人</p>
         <div class="recommended-roles">${pills}</div>
       </div>
-      ${config.board
-        ? `<button type="button" class="button secondary recommended-use" data-action="use-recommendation"
-            data-value="${id}" aria-label="使用${config.name}">使用</button>`
-        : '<p class="recommended-status">仅供预览</p>'}
+      ${config.previewOnly
+        ? '<p class="recommended-status">仅供预览</p>'
+        : `<button type="button" class="button secondary recommended-use" data-action="use-recommendation"
+            data-value="${id}" aria-label="使用${config.name}">使用</button>`}
     </li>`;
   }).join('');
   return `<h1>推荐的配置</h1><ul class="recommended-list" role="list">${entries}</ul>`;
@@ -1110,22 +1110,18 @@ async function click(event) {
       return;
     }
     case 'recommended-role': {
-      const roleId = control.dataset.roleId || null;
+      const { roleId } = control.dataset;
       control.focus({ preventScroll: true });
       return showRoleCard(roleId, { role: recommendedRole(recommendedConfigs[value], roleId), reference: true });
     }
     case 'use-recommendation': {
       const config = recommendedConfigs[value];
-      if (!config?.board) return;
-      if (config.board === 'custom') {
-        customLineup.splice(0, customLineup.length, ...config.preview);
-        customTab = 'wolves';
-        customQuery = '';
-        Object.assign(customSettings, defaultCustomRules, { sheriffMode: defaultSheriffMode });
-        return go('/create/custom');
-      }
-      board = config.board;
-      return go('/create');
+      if (!config || config.previewOnly) return;
+      customLineup.splice(0, customLineup.length, ...config.preview);
+      customTab = 'wolves';
+      customQuery = '';
+      Object.assign(customSettings, defaultCustomRules, { sheriffMode: defaultSheriffMode });
+      return go('/create/custom');
     }
     case 'custom-tab': {
       customTab = value;

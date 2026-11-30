@@ -1,4 +1,4 @@
-import { boards, roles, thiefDraw } from './boards.js';
+import { roles } from './boards.js';
 
 const fourVillagers = Array(4).fill('villager');
 const threeWolves = Array(3).fill('wolf');
@@ -6,13 +6,11 @@ const threeWolves = Array(3).fill('wolf');
 function customRecommendation(name, fourthWolf, thirdGod, fourthGod) {
   return {
     name,
-    board: 'custom',
     preview: [...fourVillagers, ...threeWolves, fourthWolf, 'seer', 'witch', thirdGod, fourthGod],
   };
 }
 
 export const recommendedConfigs = {
-  ...Object.fromEntries(Object.entries(boards).map(([board, config]) => [board, { ...config, board }])),
   'wolf-king-guard': customRecommendation('狼王守卫', 'wolfKing', 'hunter', 'guard'),
   'wolf-king-dreamer': customRecommendation('狼王摄梦', 'wolfKing', 'hunter', 'dreamer'),
   'wolf-king-magician': customRecommendation('狼王魔术师', 'wolfKing', 'hunter', 'magician'),
@@ -21,6 +19,7 @@ export const recommendedConfigs = {
   'wolf-beauty-knight': customRecommendation('狼美人骑士', 'wolfBeauty', 'knight', 'guard'),
   'animal-dreamland': {
     name: '动物梦境',
+    previewOnly: true,
     preview: [...Array(4).fill('alpaca'), ...threeWolves, 'wolfBeauty', 'bear', 'foxCub', 'pufferfish', 'whiteCat'],
   },
 };
@@ -44,12 +43,6 @@ const animalRoles = {
 
 export const recommendedArtwork = Object.values(animalRoles).flatMap(role => role.art ? [role.art] : []);
 
-const randomGod = {
-  name: '随机神牌',
-  description: `从${thiefDraw.map(id => roles[id].name).join('、')}中随机抽出一张给盗宝大师，其余三张发给普通神职座位。`,
-};
-
 export function recommendedRole(config, role) {
-  if (role === null) return randomGod;
-  return (config.board ? roles : animalRoles)[role];
+  return (config.previewOnly ? animalRoles : roles)[role];
 }
