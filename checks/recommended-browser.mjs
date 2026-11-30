@@ -47,15 +47,14 @@ test('recommended configurations preview roles and apply supported lineups on a 
 
   const animal = entry('动物梦境');
   assert.deepEqual(await roleLabels(animal), ['羊驼 X 4', '狼人 X 3', '狼美人', '熊', '子狐', '河豚', '白猫']);
-  assert.equal(await animal.getByText('仅供预览').count(), 1);
-  assert.equal(await animal.getByRole('button', { name: /使用/ }).count(), 0);
+  assert.equal(await animal.getByRole('button', { name: '使用动物梦境' }).count(), 1);
   const cat = animal.getByRole('button', { name: '白猫' });
   await cat.click();
   const dialog = page.getByRole('dialog', { name: '角色介绍' });
   await dialog.getByRole('heading', { name: '白猫' }).waitFor();
   assert.equal(await dialog.getByRole('heading', { name: '角色介绍' }).evaluate(title => title === document.activeElement), true);
   await dialog.locator('img[src="/art/animal-white-cat.png"]').evaluate(img => img.decode());
-  assert.match(await dialog.innerText(), /下一次放逐投票/);
+  assert.match(await dialog.innerText(), /下次完整放逐结算/);
   await dialog.getByRole('button', { name: '我知道了' }).click();
   assert.equal(await cat.evaluate(button => button === document.activeElement), true);
   for (const [label, art] of [['羊驼 X 4', 'alpaca'], ['熊', 'bear'], ['子狐', 'fox-cub'], ['河豚', 'pufferfish']]) {
@@ -97,5 +96,18 @@ test('recommended configurations preview roles and apply supported lineups on a 
   assert.deepEqual(info.lineup, [
     'villager', 'villager', 'villager', 'villager', 'wolf', 'wolf', 'wolf', 'wolfBeauty', 'seer', 'witch', 'knight', 'guard',
   ]);
+
+  await page.goto(origin + '/create/recommended');
+  await entry('动物梦境').getByRole('button', { name: '使用动物梦境' }).click();
+  await page.waitForURL('**/create/animal');
+  await page.reload();
+  assert.equal(await page.locator('.role-tile').count(), 12);
+  await page.getByRole('button', { name: '确认创建' }).click();
+  await create.getByLabel('你的昵称').fill('动物梦境测试');
+  await create.getByRole('button', { name: '确认创建' }).click();
+  await page.waitForURL(/\/room\/[A-Z0-9]{6}$/);
+  const animalCode = new URL(page.url()).pathname.split('/').at(-1);
+  const animalInfo = await (await page.request.get(origin + '/api/rooms/' + animalCode)).json();
+  assert.equal(animalInfo.board, 'animal');
   assert.deepEqual(errors, []);
 });

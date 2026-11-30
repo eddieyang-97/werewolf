@@ -1,10 +1,10 @@
 import {
   boards, customBoardName, customLineupError, customRoleGroups, customRoles, customRuleOptions, defaultCustomRules,
-  defaultSheriffMode, nightSchedules, repeatableRole, roles, sheriffModes, thiefDraw,
+  defaultSheriffMode, nightSchedules, repeatableRole, roleForBoard, roles, sheriffModes, thiefDraw,
 } from './boards.js';
 import { choiceLabel, exileVote, matchCommand, matchHistory, matchLabel, matchPanel, timerText, voteDetail } from './match.js';
 import { createNightVoice } from './night-voice.js';
-import { recommendedConfigs, recommendedRole } from './recommended.js';
+import { recommendedConfigs } from './recommended.js';
 
 const root = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
@@ -234,6 +234,7 @@ function boardPreview(boardId, lineup, showName = false) {
     <p class="player-count" aria-live="polite">总玩家数：<strong>${selected.preview.length}人</strong></p>
     ${selected.preview.length ? `<div class="role-grid">${selected.preview.map(roleTile).join('')}</div>` : ''}
     ${boardId === 'thief' ? `<p class="draw-note">盗宝神牌随机抽取一张 · ${thiefDraw.map(id => roles[id].name).join('、')}</p>` : ''}
+    ${boardId === 'animal' ? '<p class="draw-note">屠边 · 双爆吞警徽 · 首夜无刀、无魅惑</p>' : ''}
   </div>`;
 }
 
@@ -274,7 +275,7 @@ function home() {
 function createScreen() {
   return `<h1>快速配置</h1>
     <div class="presets" aria-label="选择板子">
-      ${Object.entries(boards).map(([id, item]) => `<button type="button" class="preset" data-action="preset" data-value="${id}" aria-pressed="${id === board}">${item.name}</button>`).join('')}
+      ${['mechanical', 'classic', 'thief'].map(id => `<button type="button" class="preset" data-action="preset" data-value="${id}" aria-pressed="${id === board}">${boards[id].name}</button>`).join('')}
     </div>
     ${boardPreview(board)}
     <div class="stack setup-actions">
@@ -286,22 +287,25 @@ function createScreen() {
     </div>`;
 }
 
+function animalSetupScreen() {
+  return `<h1>${boards.animal.name}</h1>${boardPreview('animal')}
+    <div class="setup-actions">${button('确认创建', 'create-details', { variant: 'secondary' })}</div>`;
+}
+
 function recommendedScreen() {
   const entries = Object.entries(recommendedConfigs).map(([id, config]) => {
     const counts = new Map();
     for (const role of config.preview) counts.set(role, (counts.get(role) ?? 0) + 1);
     const pills = [...counts].map(([role, count]) => `<button type="button" class="recommended-role"
       data-action="recommended-role" data-value="${id}" data-role-id="${role}" aria-haspopup="dialog">
-      <span>${recommendedRole(config, role).name}${count > 1 ? ` X ${count}` : ''}</span></button>`).join('');
+      <span>${roleForBoard(config.board, role).name}${count > 1 ? ` X ${count}` : ''}</span></button>`).join('');
     return `<li class="recommended-config">
       <div class="recommended-info">
         <h2>${config.name}</h2><p class="screen-reader-only">${config.preview.length} 人</p>
         <div class="recommended-roles">${pills}</div>
       </div>
-      ${config.previewOnly
-        ? '<p class="recommended-status">仅供预览</p>'
-        : `<button type="button" class="button secondary recommended-use" data-action="use-recommendation"
-            data-value="${id}" aria-label="使用${config.name}">使用</button>`}
+      <button type="button" class="button secondary recommended-use" data-action="use-recommendation"
+        data-value="${id}" aria-label="使用${config.name}">使用</button>
     </li>`;
   }).join('');
   return `<h1>推荐的配置</h1><ul class="recommended-list" role="list">${entries}</ul>`;
@@ -463,13 +467,15 @@ function roomScreen() {
 }
 
 function render() {
-  const contents = { home, create: createScreen, custom: customScreen, recommended: recommendedScreen, join: joinScreen, room: roomScreen };
+  const contents = { home, create: createScreen, custom: customScreen, recommended: recommendedScreen,
+    animal: animalSetupScreen, join: joinScreen, room: roomScreen };
   const historyOpen = screen === 'room' && showingHistory && lobby?.match;
   root.dataset.screen = historyOpen ? 'match-history' : screen;
   homeLink.hidden = screen === 'home';
   const setupSubpage = screen === 'custom' || screen === 'recommended';
-  homeLink.href = setupSubpage ? '/create' : '/';
-  homeLink.setAttribute('aria-label', historyOpen ? '返回对局' : setupSubpage ? '返回快速配置' : '返回首页');
+  homeLink.href = screen === 'animal' ? '/create/recommended' : setupSubpage ? '/create' : '/';
+  homeLink.setAttribute('aria-label', historyOpen ? '返回对局'
+    : screen === 'animal' ? '返回推荐配置' : setupSubpage ? '返回快速配置' : '返回首页');
   root.innerHTML = historyOpen ? matchHistory(lobby.match.history, button) : contents[screen]();
   clearInterval(matchClock);
   const timer = root.querySelector('[data-match-deadline]');
@@ -756,11 +762,11 @@ async function go(path, replace = false) {
     code = match[1];
     credential = read(credentialKey(code));
   } else {
-    const screens = { '/create/custom': 'custom', '/create/recommended': 'recommended', '/create': 'create', '/join': 'join' };
+    const screens = { '/create/custom': 'custom', '/create/recommended': 'recommended', '/create/animal': 'animal', '/create': 'create', '/join': 'join' };
     screen = screens[path] ?? 'home';
   }
   render();
-  if (screen === 'recommended' || (fromRecommendations && ['create', 'custom'].includes(screen))) {
+  if (screen === 'recommended' || screen === 'animal' || (fromRecommendations && ['create', 'custom'].includes(screen))) {
     const heading = root.querySelector('h1');
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
@@ -902,7 +908,7 @@ async function submit(event) {
       const { sheriffMode, ...customRules } = customSettings;
       const token = read(pendingCreateKey) ?? newToken();
       write(pendingCreateKey, token);
-      const result = await request('/api/rooms', { name, board: custom ? 'custom' : board, tab, avatar,
+      const result = await request('/api/rooms', { name, board: custom ? 'custom' : screen === 'animal' ? 'animal' : board, tab, avatar,
         ...(custom ? { lineup: customLineup, sheriffMode, customRules } : {}) }, token);
       write(pendingCreateKey, null);
       write(credentialKey(result.code), token);
@@ -971,7 +977,7 @@ async function action(type, details = {}) {
     applyLobby(result.room, requestStartedAt);
     if (type === 'reveal') {
       const { role, extra } = result.assignment;
-      showRoleCard(role, { extra });
+      showRoleCard(role, { role: roleForBoard(lobby.board, role), extra });
     } else dialog.close();
   } catch (error) {
     if (edit && ['AVATAR', 'ACTION_ID', 'SPECTATOR_ONLY'].includes(error.code)) finishAvatarEdit(key, edit);
@@ -1001,7 +1007,8 @@ function openMatchControl(command) {
   const hostControl = hostActions.find(entry => entry.kind === requested.kind);
   if (hostControl) {
     const notice = {
-      'host-eliminate': '所选玩家立即出局并判定胜负，无遗言及死亡技能。若对局继续且该玩家持有警徽，警徽将被销毁。',
+      'host-eliminate': lobby.board === 'animal' ? '所选玩家受到致死效果。按本局身份规则处理并判定胜负。'
+        : '所选玩家立即出局并判定胜负，无遗言及死亡技能。若对局继续且该玩家持有警徽，警徽将被销毁。',
       'host-transfer-badge': '所选玩家将接任警长并获得警徽权限。',
     }[hostControl.kind];
     const targets = hostControl.options.map(seat => ({ value: seat, label: choiceLabel(seat, hostControl, lobby.seats) }));
@@ -1020,9 +1027,10 @@ function openMatchControl(command) {
     const knife = control.action === 'witch' && Object.hasOwn(self, 'wolfTarget')
       ? `<p>${self.wolfTarget ? `狼刀目标：${self.wolfTarget}号` : '今晚没有普通狼刀目标。'}</p>` : '';
     const duel = control.kind === 'duel' ? '<p>决斗会公开。选中狼人则对方出局，选中好人则你出局。</p>' : '';
+    const blast = control.kind === 'pufferfish' ? '<p>翻牌将公开你的身份，并带走本轮投你且仍可被选中的玩家。</p>' : '';
     const timed = control.nightTimer ? '<p data-night-action-clock></p><p>超时后，系统会跳过可选操作或代为选择必选项。</p>' : '';
     showDialog(label, `<form class="stack" data-form="match-choice" data-multiple="${Boolean(control.multiple)}"${swap ? ' data-swap' : ''}${timed ? ' data-timed-night-action' : ''}>
-      <input type="hidden" name="command" value="${escape(command)}">${gun}${knife}${duel}${timed}${swap ? '<p>选择两个号码进行交换，或留空跳过。</p>' : ''}<div class="match-options">${options}</div>
+      <input type="hidden" name="command" value="${escape(command)}">${gun}${knife}${duel}${blast}${timed}${swap ? '<p>选择两个号码进行交换，或留空跳过。</p>' : ''}<div class="match-options">${options}</div>
       ${swap ? '<p class="choice-error" role="alert"></p>' : ''}
       <button type="submit" class="button primary">确认</button>
     </form>`, '', { matchAction: true });
@@ -1039,7 +1047,7 @@ function openMatchControl(command) {
 const helpTabs = { basic: '基本信息', flow: '操作流程', roles: '角色介绍', faq: '常见问题' };
 
 function showHelp(tabName = 'basic') {
-  const boardId = lobby?.board ?? info?.board ?? board;
+  const boardId = lobby?.board ?? info?.board ?? (screen === 'animal' ? 'animal' : board);
   const selected = boardDetails(boardId, lobby?.lineup ?? info?.lineup);
   const tabs = `<nav class="help-tabs" aria-label="用法简介">${Object.entries(helpTabs).map(([id, name]) =>
     `<button type="button" class="preset" aria-pressed="${tabName === id}" data-action="help-tab" data-value="${id}">${name}</button>`).join('')}</nav>`;
@@ -1048,7 +1056,8 @@ function showHelp(tabName = 'basic') {
     .map(step => nightNames[step] ?? roles[step].name).join(' → ');
   const election = (lobby?.sheriffMode ?? info?.sheriffMode) === 'none' ? '' : '警长竞选、';
   const customNoKnife = (lobby?.customRules ?? info?.customRules)?.firstNightKnife === 'disabled';
-  const firstNightNote = customNoKnife ? '<p>首夜狼队相认，任意一名狼队成员可在「显示操作」中点击「不击杀」确认。</p>'
+  const firstNightNote = boardId === 'animal' ? '<p>首夜狼队只认人，没有狼刀或魅惑。第二夜起轮到子狐、狼人和狼美人依次行动。</p>'
+    : customNoKnife ? '<p>首夜狼队相认，任意一名狼队成员可在「显示操作」中点击「不击杀」确认。</p>'
     : boardId === 'thief' ? '<p>首夜跳过普通狼刀。</p>' : '';
   const pages = {
     basic: `<p>${selected.name} · ${selected.preview.length} 人</p><p>每位玩家使用自己的手机入座。发言和讨论可当面进行，或使用你们自己的语音通话。</p>`,
@@ -1061,7 +1070,7 @@ function showHelp(tabName = 'basic') {
     const categories = [['狼人阵营', id => wolves.has(id)], ['好人阵营', id => !wolves.has(id) && id !== 'mixed'], ['其他角色', id => id === 'mixed']];
     pages.roles = `<label for="role-query">搜索角色名称</label><input id="role-query" data-role-query placeholder="例如 通灵师">${categories.map(([name, filter]) => {
       const list = ids.filter(filter);
-      return list.length ? `<section class="help-role-group"><h3>${name}</h3>${list.map(id => `<details data-role-name="${roles[id].name}"><summary>${roleMark(id)}${roles[id].name}</summary>${roleDescription(roles[id])}</details>`).join('')}</section>` : '';
+      return list.length ? `<section class="help-role-group"><h3>${name}</h3>${list.map(id => `<details data-role-name="${roles[id].name}"><summary>${roleMark(id)}${roles[id].name}</summary>${roleDescription(roleForBoard(boardId, id))}</details>`).join('')}</section>` : '';
     }).join('')}`;
   }
   showDialog('用法简介', tabs + pages[tabName]);
@@ -1112,11 +1121,12 @@ async function click(event) {
     case 'recommended-role': {
       const { roleId } = control.dataset;
       control.focus({ preventScroll: true });
-      return showRoleCard(roleId, { role: recommendedRole(recommendedConfigs[value], roleId), reference: true });
+      return showRoleCard(roleId, { role: roleForBoard(recommendedConfigs[value].board, roleId), reference: true });
     }
     case 'use-recommendation': {
       const config = recommendedConfigs[value];
-      if (!config || config.previewOnly) return;
+      if (!config) return;
+      if (config.board === 'animal') return go('/create/animal');
       customLineup.splice(0, customLineup.length, ...config.preview);
       customTab = 'wolves';
       customQuery = '';

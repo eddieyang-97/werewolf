@@ -1,6 +1,6 @@
 import { canSelfDestruct } from './match-day.js';
 import { electionRoster, electionSpeechOpen } from './match-election.js';
-import { isPackWolf, playerAt, roster } from './match-state.js';
+import { hasOpeningRecognition, isPackWolf, playerAt, roster } from './match-state.js';
 import { fixedChoices, gunReport, nightChoiceExpired } from './night-actions.js';
 
 export function publicSpeaker(match) {
@@ -13,8 +13,7 @@ export function publicSpeaker(match) {
 
 function privateNight(match, player, now) {
   const inNight = match.phase === 'night';
-  const recoveringRecognition = match.round === 1 && !match.winner
-    && match.customRules?.firstNightKnife === 'disabled';
+  const recoveringRecognition = match.round === 1 && !match.winner && hasOpeningRecognition(match);
   if (!inNight && !recoveringRecognition) return {};
   const { step, alive } = match.night;
   const result = {};
@@ -36,7 +35,7 @@ function privateNight(match, player, now) {
 
 export function matchView(match, seat, now = Date.now()) {
   const player = playerAt(match, seat);
-  const phase = match.phase === 'gun' ? 'death-resolution' : match.phase;
+  const phase = ['gun', 'pufferfish'].includes(match.phase) ? 'death-resolution' : match.phase;
   const result = {
     phase,
     round: match.round,
@@ -47,6 +46,8 @@ export function matchView(match, seat, now = Date.now()) {
     history: match.history,
   };
   if (phase === 'exile-runoff-speech') result.exileRunoffCandidates = match.day.runoffSpeakers;
+  const revealed = match.players.filter(person => person.publicRole);
+  if (revealed.length) result.revealedRoles = Object.fromEntries(revealed.map(person => [person.seat, person.publicRole]));
   if (player) {
     result.self = {
       inspections: player.privateEvents,

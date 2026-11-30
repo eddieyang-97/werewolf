@@ -1,7 +1,8 @@
 import {
-  addHistory, changePhase, formalDeaths, gunAvailable, isPackWolf, isWolf, livingPlayers, playerAt,
-  randomSeatOrder, revealDeaths, seatOrder,
+  addHistory, changePhase, formalDeaths, gunAvailable, isPackWolf, isTargetable, isWolf, livingPlayers, playerAt,
+  randomSeatOrder, revealDeaths, revealPublicRole, seatOrder,
 } from './match-state.js';
+import { pendingWhiteCat, publishAnimalDawn, settleWhiteCat } from './animal-rules.js';
 import { electionDue, electionOpen, interruptElection } from './match-election.js';
 import { exileWeight, runoffOrder, tallyVotes } from './match-vote.js';
 import { nightTarget } from './night-resolution.js';
@@ -10,7 +11,8 @@ function prependDeathSteps(match, deaths) {
   const steps = deaths.flatMap(death => {
     const lastWords = death.time === 'shot' || ['exile', 'duel-failed'].includes(death.cause)
       || (death.time === 'night' && death.round === 1);
-    const charm = death.time !== 'night' && death.cause !== 'duel' && match.night?.charm?.source === death.seat;
+    const charm = death.time !== 'night' && death.cause !== 'duel' && !match.night?.knifedPufferfish
+      && match.night?.charm?.source === death.seat;
     return [...(lastWords ? [{ kind: 'last-words', death }] : []), ...(charm ? [{ kind: 'charm', death }] : []),
       { kind: 'gun', death }, { kind: 'badge', death }];
   });
@@ -44,6 +46,9 @@ export function advanceDeathFlow(match) {
   else if (flow.then === 'speech') nextDiscussionSpeaker(match);
   else if (flow.then === 'nomination') openNomination(match);
   else if (flow.then === 'exile-vote') openExileVote(match);
+  else if (flow.then === 'animal-pufferfish') offerPufferfish(match);
+  else if (flow.then === 'animal-after-pufferfish') finishPufferfish(match);
+  else if (flow.then === 'animal-end-vote') finishAnimalVote(match);
   else if (flow.resumePhase === 'discussion' && playerAt(match, match.day.order[match.day.speakerIndex]).death) {
     nextDiscussionSpeaker(match);
   } else if (flow.resumePhase === 'nomination' && match.sheriff === null) {
@@ -120,6 +125,10 @@ export function transferBadge(match, seat) {
 
 export function markDeparture(match, seat) {
   const deaths = formalDeaths(match, [{ seat, cause: 'host-elimination', time: 'day' }]);
+  if (!deaths.length) {
+    changePhase(match, match.phase);
+    return;
+  }
   revealDeaths(match, deaths);
   addHistory(match, 'day', 'host-elimination', { seat });
   if (match.winner) return;
@@ -136,6 +145,7 @@ function concludeDelayedDeaths(match, pending, interrupted = false) {
 
 export function publishNight(match) {
   const day = match.day;
+  if (match.board === 'animal') publishAnimalDawn(match);
   const interruptedDeaths = day.interrupted
     ? concludeDelayedDeaths(match, livingPlayers(match).filter(player => player.delayedDeath), true) : [];
   const deaths = [...day.deaths.filter(death => death.seat !== day.exploded), ...interruptedDeaths];
@@ -148,6 +158,7 @@ export function publishNight(match) {
     deaths.sort((a, b) => order.indexOf(a.seat) - order.indexOf(b.seat));
   }
   const queue = day.explosion ? [...deaths, day.explosion] : deaths;
+  if (day.interrupted && !match.winner) queue.push(...settleWhiteCat(match, pendingWhiteCat(match)));
   processDeaths(match, queue, day.interrupted ? 'night' : 'discussion');
 }
 
@@ -220,9 +231,10 @@ export function settleNomination(match, nominations) {
 export function openExileVote(match) {
   if (settleDiscussionDepartures(match, 'exile-vote')) return;
   const runoff = match.phase === 'exile-runoff-speech';
-  const seats = livingPlayers(match).map(player => player.seat);
-  const targets = runoff ? match.day.runoffTargets : seats;
-  match.day.ballot = { voters: seats, targets, votes: {} };
+  const living = livingPlayers(match);
+  const targets = (runoff ? match.day.runoffTargets : living.map(player => player.seat))
+    .filter(seat => isTargetable(playerAt(match, seat)));
+  match.day.ballot = { voters: living.map(player => player.seat), targets, votes: {} };
   changePhase(match, runoff ? 'exile-runoff-vote' : 'exile-vote');
 }
 
@@ -240,16 +252,65 @@ export function closeExileVote(match) {
   addHistory(match, 'day', 'exile-vote', { counts, ballot: details, runoff });
   if (leaders.length > 1 && !runoff) {
     beginExileRunoff(match, leaders, true);
+  } else if (match.board === 'animal') {
+    beginAnimalVoteResolution(match, leaders.length === 1 ? leaders[0] : null, details);
   } else if (leaders.length === 1) {
-    const [seat] = leaders;
-    const deaths = formalDeaths(match, [{ seat, cause: 'exile', time: 'day' }]);
-    revealDeaths(match, deaths);
-    addHistory(match, 'day', 'exile', { seat });
-    processDeaths(match, deaths, 'night');
+    exilePlayer(match, leaders[0], 'night');
   } else {
     addHistory(match, 'day', 'peaceful-day');
     changePhase(match, 'next-night');
   }
+}
+
+function exilePlayer(match, seat, then) {
+  const deaths = formalDeaths(match, [{ seat, cause: 'exile', time: 'day' }]);
+  revealDeaths(match, deaths);
+  if (deaths.length) addHistory(match, 'day', 'exile', { seat });
+  processDeaths(match, deaths, then);
+}
+
+function beginAnimalVoteResolution(match, exile, ballot) {
+  const pufferfish = match.players.find(player => player.role === 'pufferfish');
+  const voters = ballot.groups.find(group => group.seat === pufferfish.seat)?.voters ?? [];
+  match.day.animalVote = { exile, pufferfish: pufferfish.seat, voters, catDue: pendingWhiteCat(match)?.seat };
+  if (exile === null) addHistory(match, 'day', 'peaceful-day');
+  if (exile !== null && exile !== pufferfish.seat) exilePlayer(match, exile, 'animal-pufferfish');
+  else offerPufferfish(match);
+}
+
+function eligibleBlastVictims(match) {
+  return match.day.animalVote.voters.filter(seat => isTargetable(playerAt(match, seat)));
+}
+
+function offerPufferfish(match) {
+  const pufferfish = playerAt(match, match.day.animalVote.pufferfish);
+  if (!pufferfish.death && !pufferfish.used.pufferfish && eligibleBlastVictims(match).length) {
+    changePhase(match, 'pufferfish');
+  } else finishPufferfish(match);
+}
+
+export function resolvePufferfish(match, player, activate) {
+  if (!activate) return finishPufferfish(match);
+  player.used.pufferfish = true;
+  revealPublicRole(match, player, 'day');
+  const victims = eligibleBlastVictims(match);
+  const deaths = formalDeaths(match, victims.map(seat => ({ seat, cause: 'pufferfish', time: 'day' })));
+  revealDeaths(match, deaths);
+  addHistory(match, 'day', 'pufferfish-blast', { seat: player.seat, seats: deaths.map(death => death.seat) });
+  processDeaths(match, deaths, 'animal-after-pufferfish');
+}
+
+function finishPufferfish(match) {
+  const { exile, pufferfish } = match.day.animalVote;
+  if (exile === pufferfish && !playerAt(match, pufferfish).death) exilePlayer(match, exile, 'animal-end-vote');
+  else finishAnimalVote(match);
+}
+
+function finishAnimalVote(match) {
+  const { catDue } = match.day.animalVote;
+  delete match.day.animalVote;
+  const deaths = settleWhiteCat(match, playerAt(match, catDue));
+  processDeaths(match, deaths, 'night');
 }
 
 export function canSelfDestruct(match, player) {
@@ -275,6 +336,7 @@ export function selfDestruct(match, player) {
   else if (!match.winner) {
     const pending = concludeDelayedDeaths(match, livingPlayers(match).filter(entry => entry.delayedDeath), true);
     for (const delayed of pending) addHistory(match, 'day', 'departed', { seat: delayed.seat });
-    processDeaths(match, [match.day.explosion, ...pending], 'night');
+    const cat = settleWhiteCat(match, pendingWhiteCat(match));
+    processDeaths(match, [match.day.explosion, ...pending, ...cat], 'night');
   }
 }

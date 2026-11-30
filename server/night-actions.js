@@ -1,5 +1,7 @@
 import { randomInt } from 'node:crypto';
-import { addHistory, changePhase, currentRole, isPackWolf, livingPlayers, playerAt, revealDeaths } from './match-state.js';
+import { addHistory, changePhase, currentRole, hasOpeningRecognition, isPackWolf, isTargetable,
+  livingPlayers, playerAt, revealDeaths } from './match-state.js';
+import { publishAnimalDawn, snapshotAnimalDawn } from './animal-rules.js';
 import { knifeOwners, mediumResult, nightDeaths, nightTarget, settleNightDeaths } from './night-resolution.js';
 import { nightSchedules } from '../public/boards.js';
 
@@ -23,15 +25,11 @@ export function beginNight(match, order, rules) {
   advanceNight(match, rules);
 }
 
-function firstNightWolfRecognition(match) {
-  return match.board === 'custom' && match.round === 1 && match.customRules?.firstNightKnife === 'disabled';
-}
-
 function stepFor(match, position) {
   const { alive, wolves } = match.night;
   const players = alive.map(seat => playerAt(match, seat));
   if (position === 'knife') {
-    if (firstNightWolfRecognition(match)) {
+    if (match.round === 1 && hasOpeningRecognition(match)) {
       return { kind: 'wolf-recognition', seats: players.filter(isPackWolf).map(player => player.seat) };
     }
     return { kind: 'knife', seats: wolves };
@@ -65,8 +63,10 @@ export function fixedChoices(match, player, kind) {
     }
     case 'charm': {
       const previous = player.previousCharm?.round === match.round - 1 ? player.previousCharm.seat : null;
-      return alive.filter(seat => seat !== player.seat && seat !== previous);
+      return alive.filter(seat => seat !== player.seat && seat !== previous && isTargetable(playerAt(match, seat)));
     }
+    case 'foxCub': return player.used.foxCub ? [] : [null, ...alive.filter(seat =>
+      seat !== player.seat && isTargetable(playerAt(match, seat)))];
     case 'guard':
     case 'mechanical-guard': return [null, ...alive.filter(seat => seat !== player.previousGuard)];
     case 'dreamer': return [null, ...alive.filter(seat => seat !== player.seat)];
@@ -161,7 +161,12 @@ export function advanceNight(match, rules) {
   }
   night.step = null;
   const deaths = settleNightDeaths(match);
+  if (match.board === 'animal') {
+    if (night.blockCharm) delete match.players.find(player => player.role === 'wolfBeauty').previousCharm;
+    snapshotAnimalDawn(match, deaths);
+  }
   if (match.winner) {
+    if (match.board === 'animal') publishAnimalDawn(match);
     revealDeaths(match, deaths);
     addHistory(match, 'night', 'night-result', { seats: deaths.map(death => death.seat) });
     return;
@@ -188,8 +193,18 @@ export function applyNightEffect(match, player, kind, choice) {
       }
       break;
     case 'charm':
-      player.previousCharm = { seat: choice, round: match.round };
-      night.charm = { source: player.seat, target: choice };
+      if (!night.blockCharm) {
+        player.previousCharm = { seat: choice, round: match.round };
+        night.charm = { source: player.seat, target: choice };
+      }
+      break;
+    case 'foxCub':
+      if (choice !== null) {
+        player.used.foxCub = true;
+        const target = playerAt(match, choice);
+        night.blockKnife = isPackWolf(target);
+        night.blockCharm = target.role === 'wolfBeauty';
+      }
       break;
     case 'guard':
     case 'mechanical-guard':
