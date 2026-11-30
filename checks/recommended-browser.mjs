@@ -32,7 +32,7 @@ test('recommended configurations preview roles and apply supported lineups on a 
 
   await page.goto(origin + '/create');
   await page.getByRole('link', { name: '推荐配置' }).click();
-  await page.getByRole('heading', { name: '推荐配置' }).waitFor();
+  await page.getByRole('heading', { name: '推荐的配置' }).waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
   await page.reload();
   const entries = page.getByRole('listitem');
@@ -42,7 +42,7 @@ test('recommended configurations preview roles and apply supported lineups on a 
   assert.equal(await entries.count(), 10);
 
   const animal = entry('动物梦境');
-  assert.deepEqual(await roleLabels(animal), ['羊驼 ×4', '狼人 ×3', '狼美人', '熊', '子狐', '河豚', '白猫']);
+  assert.deepEqual(await roleLabels(animal), ['羊驼 X 4', '狼人 X 3', '狼美人', '熊', '子狐', '河豚', '白猫']);
   assert.equal(await animal.getByText('仅供预览').count(), 1);
   assert.equal(await animal.getByRole('button', { name: /使用/ }).count(), 0);
   const cat = animal.getByRole('button', { name: '白猫' });
@@ -54,13 +54,13 @@ test('recommended configurations preview roles and apply supported lineups on a 
   assert.match(await dialog.innerText(), /下一次放逐投票/);
   await dialog.getByRole('button', { name: '我知道了' }).click();
   assert.equal(await cat.evaluate(button => button === document.activeElement), true);
-  for (const [label, art] of [['羊驼 ×4', 'alpaca'], ['熊', 'bear'], ['子狐', 'fox-cub'], ['河豚', 'pufferfish']]) {
+  for (const [label, art] of [['羊驼 X 4', 'alpaca'], ['熊', 'bear'], ['子狐', 'fox-cub'], ['河豚', 'pufferfish']]) {
     await animal.getByRole('button', { name: label, exact: true }).click();
     await dialog.locator(`img[src="/art/animal-${art}.png"]`).evaluate(img => img.decode());
     await dialog.getByRole('button', { name: '我知道了' }).click();
   }
 
-  await entry('盗宝大师').getByRole('button', { name: '随机神牌 ×3' }).click();
+  await entry('盗宝大师').getByRole('button', { name: '随机神牌 X 3' }).click();
   await dialog.getByRole('heading', { name: '随机神牌' }).waitFor();
   assert.match(await dialog.innerText(), /毒师、摄梦人、猎人、通灵师/);
   await page.keyboard.press('Escape');
@@ -72,8 +72,8 @@ test('recommended configurations preview roles and apply supported lineups on a 
   for (const [name, fourthWolf, thirdGod, fourthGod] of customBoards) {
     const card = entry(name);
     await card.waitFor();
-    const wolves = fourthWolf === '狼人' ? ['狼人 ×4'] : ['狼人 ×3', fourthWolf];
-    assert.deepEqual(await roleLabels(card), ['村民 ×4', ...wolves, '预言家', '女巫', thirdGod, fourthGod]);
+    const wolves = fourthWolf === '狼人' ? ['狼人 X 4'] : ['狼人 X 3', fourthWolf];
+    assert.deepEqual(await roleLabels(card), ['村民 X 4', ...wolves, '预言家', '女巫', thirdGod, fourthGod]);
     await card.getByRole('button', { name: '使用' + name }).click();
     await page.getByRole('heading', { name: '自定义配置' }).waitFor();
     const lineup = await page.locator('.role-tile > span:last-child').allTextContents();

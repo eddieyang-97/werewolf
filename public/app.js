@@ -281,7 +281,9 @@ function createScreen() {
       ${button('确认创建', 'create-details', { variant: 'secondary' })}
       ${button(customBoardName, 'custom-screen', { variant: 'secondary' })}
     </div>
-    <a class="recommended-link" href="/create/recommended" data-go>推荐配置 <span aria-hidden="true">›</span></a>`;
+    <div class="setup-shortcuts">
+      <a class="recommended-link" href="/create/recommended" data-go><span class="recommended-tag" aria-hidden="true"></span>推荐配置</a>
+    </div>`;
 }
 
 function recommendedScreen() {
@@ -290,10 +292,10 @@ function recommendedScreen() {
     for (const role of config.preview) counts.set(role, (counts.get(role) ?? 0) + 1);
     const pills = [...counts].map(([role, count]) => `<button type="button" class="recommended-role"
       data-action="recommended-role" data-value="${id}" data-role-id="${role ?? ''}" aria-haspopup="dialog">
-      ${recommendedRole(config, role).name}${count > 1 ? ` ×${count}` : ''}</button>`).join('');
+      <span>${recommendedRole(config, role).name}${count > 1 ? ` X ${count}` : ''}</span></button>`).join('');
     return `<li class="recommended-config">
       <div class="recommended-info">
-        <h2>${config.name}</h2><p class="recommended-count">${config.preview.length} 人</p>
+        <h2>${config.name}</h2><p class="screen-reader-only">${config.preview.length} 人</p>
         <div class="recommended-roles">${pills}</div>
       </div>
       ${config.board
@@ -302,7 +304,7 @@ function recommendedScreen() {
         : '<p class="recommended-status">仅供预览</p>'}
     </li>`;
   }).join('');
-  return `<h1>推荐配置</h1><ul class="recommended-list" role="list">${entries}</ul>`;
+  return `<h1>推荐的配置</h1><ul class="recommended-list" role="list">${entries}</ul>`;
 }
 
 function showRoleCard(roleId, { role = roles[roleId], extra, reference = false } = {}) {

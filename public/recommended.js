@@ -35,8 +35,9 @@ const animalRoles = {
     description: '好人阵营，神职。从第二夜起，可在整局中迷惑一名玩家一次。选中狼队成员时，当夜阻止狼刀。选中狼美人时，也阻止她当夜魅惑。',
   },
   pufferfish: {
-    name: '河豚', art: 'animal-pufferfish', description: '好人阵营，神职。放逐投票后，可以翻牌带走本轮投给自己的玩家。整局只能发动一次。',
-    notes: ['夜间被狼刀带走时，天亮翻牌，狼美人的技能在当天白天失效。'],
+    name: '河豚', art: 'animal-pufferfish',
+    description: '好人阵营，神职。放逐投票后，河豚可以主动翻牌，带走本轮投给自己的所有玩家。河豚一局游戏仅能发动一次技能。',
+    notes: ['如果河豚在夜间被狼人刀出局，天亮时翻牌离场，狼美人的技能在当天白天失效。'],
   },
   whiteCat: { name: '白猫', art: 'animal-white-cat', description: '好人阵营，神职。受到原本会使自己出局的效果时翻牌，延迟到自己下一次放逐投票结束后离场。' },
 };
